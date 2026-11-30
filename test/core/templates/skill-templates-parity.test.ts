@@ -90,26 +90,26 @@ const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
   getUpdateChangeSkillTemplate: '3f7706b74a21ae5fba964a6589da1cd5ba18991b9ebb06ac3343295226d00ca9',
   getLearnSkillTemplate: 'de5fc28d42f0de92e38e06afa7f20e2ae14eac9f20ced87135f5bcc8ffc8bcd9',
   getOpsxLearnCommandTemplate: 'b0b909a56669c6914c6d497c4ff22501c4419c96bc241571224e527945fd5f22',
-  getQuickSkillTemplate: '4b21e50911caedbe37e1b27b901bf7b48aaa3fd493484ad8f23a991383a7cb5f',
-  getOpsxQuickCommandTemplate: '3a7e3041e48b7f91bda0c85a347c31b0ada089947a2adc9803764c89e7797df1',
+  getQuickSkillTemplate: '21e375da79c357447120b3a21617ac38416282a136fd350b1c7a003647d9a505',
+  getOpsxQuickCommandTemplate: 'adc770c057cb01c382a1d134431947d2c866b1fbfee83418bd11ae53fee1822b',
   getOpsxUpdateCommandTemplate: '2fd741565374d8f26ca26c7428b6ed48e0ed9d0b4b32722b0a2629c7ef2b38b7',
 };
 
 const EXPECTED_GENERATED_SKILL_CONTENT_HASHES: Record<string, string> = {
-  'openspec-explore': '012f3656e212a9e6537009897e887ca31eaf7e8173071451411094691eac8831',
-  'openspec-new-change': '865a0326f5b5257869ae9615e8b86f4b58f896b18a614f272bdbf49ca2a88371',
-  'openspec-continue-change': '79004c271dbf557c8191b749df96f7ba1ab48c65945c7a30722d433292f8266c',
-  'openspec-apply-change': 'efb30419f0fc22cf6cf68e9142eacecd670cbcf2717423288cc07ff64432f3ce',
-  'openspec-ff-change': '729cceff177bd8148b0cf2c5307ad2ee8d2ec5993dbf773e1a3dc8fc88ae6fd0',
-  'openspec-sync-specs': '02bb0d11a10c7626e5e641f0505336527050ab4d9d8bb45e1351c6ed05c0dc7a',
-  'openspec-archive-change': '8f926e8026e551c1e3c996719aa6fc6d4f7ad6eead8c19076930c10d105c0d42',
-  'openspec-bulk-archive-change': 'd1506fcc9f5380442582206f18df6e44d12d0e70665861cf1188c86a6a7ffb42',
-  'openspec-verify-change': '8e547cddf53b89c95fc17d6c30decdc9a8b507bed242fae02b42a6f48c025177',
-  'openspec-onboard': '4e661e271eadbbcf9cc1a87189637cc725de7624abac6f325c1b1a58aed6c6fe',
-  'openspec-propose': 'a02bf8d97ec10bd3a2a74ee67c7994d206ec55f55402121b9f7da36c22779833',
-  'openspec-learn': '7168b21b8732bec9144cb6101725f4b0f3960f99312902c3c0dea8d0427d1854',
-  'openspec-quick': '243412acae515f2c13596581022c36400ed84b2c5abb2b7e60dfb76b1ce7eacb',
-  'openspec-update-change': 'cee18194a8b231376343a3fe2ab330145929ee310333d8684aa48422d1dd8b10',
+  'openspec-explore': '4d83519ed1e33ba704ac3ced53a7f586a84a8c22176f13b22055606caacb76ef',
+  'openspec-new-change': 'ae2559bf29ab619524d7b58d887c69c35a564e93f5f5e6edf47191b4a59522cf',
+  'openspec-continue-change': '4225410f21fbe442ed995e34d93eef128d9d169777b5d9e38b8d1440715448ee',
+  'openspec-apply-change': 'e3daa23997406e49176fcf2cfa40c4ad2606af84e87a6a0deef6fa193180fb6d',
+  'openspec-ff-change': '87800bc4868aa7d7b27583961fca947fcb4ef8ccba94491e707453bbfbc24e58',
+  'openspec-sync-specs': 'c0e7a7f709f384f418b3f8697da6483048a9445e9798fd949dccbc105c675ff3',
+  'openspec-archive-change': 'f060ebf30a82db6db06b1b92d628a8e4ced4da2f24e0f5aaa0f6bc6cca47ba78',
+  'openspec-bulk-archive-change': 'b3205e747281a84d4fde4bc1a4844f359fee1e9d7fb2fdeb4fe86851b9c37c18',
+  'openspec-verify-change': 'c7402abe0d628ffdcf304f3b36f103f8b00830bd44d7c3714c447fb1569dbcaa',
+  'openspec-onboard': 'd7303cd121446accd72010e88778a3cb3a640234f61e05e8b4ba8e39fb43c6c8',
+  'openspec-propose': 'c6361794a2ed3ee0e84ae6d20becdc293d8e34ac3f58b3ead9e43ff92394904b',
+  'openspec-learn': 'f96e35abb114b13ee01ccc78ac20aa9887d204c91761137aeaa4461c14a12af8',
+  'openspec-quick': '55fe212fe8b06944465aea96b8d6965378adfdb107186f83d77e177c6e4e316c',
+  'openspec-update-change': 'b4d7b796575a79fb5790ef21075a9b8e107d55f6766f286729a14cd99c67ff9e',
 };
 
 // Intentionally excludes getFeedbackSkillTemplate: this list only models templates
@@ -239,9 +239,10 @@ describe('skill templates split parity', () => {
 
   it('preserves generated skill file content exactly', () => {
     const actualHashes = Object.fromEntries(
-      GENERATED_SKILL_FACTORIES.map(([dirName, createTemplate]) => [
+      // Hash the deployed form (registry adds the shared writing style), as regen-parity-hashes does.
+      getSkillTemplates().map(({ dirName, template }) => [
         dirName,
-        hash(generateSkillContent(createTemplate(), 'PARITY-BASELINE')),
+        hash(generateSkillContent(template, 'PARITY-BASELINE')),
       ])
     );
 

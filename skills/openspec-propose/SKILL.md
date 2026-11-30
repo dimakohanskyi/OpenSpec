@@ -9,6 +9,15 @@ metadata:
   version: "1.0"
 ---
 
+**Writing style:** Use ASD-STE100 Simplified Technical English (STE) when you talk to the user and when you write artifacts. Follow these rules most of the time; break one only when precision needs it:
+- One idea per sentence. Aim for 20 words or fewer in instructions and 25 or fewer in descriptions.
+- Use the active voice. Use the imperative for steps and instructions.
+- Use one term for one thing. Do not switch between synonyms.
+- State facts. Do not hedge or add filler. If something is unknown, say so and say why.
+- Prefer short lists to long paragraphs. Keep paragraphs to 6 sentences or fewer.
+- Technical terms, code names, paths, and commands are allowed. Write them exactly.
+- Required artifact formats win over these rules: keep template headings, SHALL/MUST requirements, WHEN/THEN scenarios, and checkbox formats as the schema defines them.
+
 Propose a new change - create the change and generate all artifacts in one step.
 
 **Planning boundary**: This workflow creates planning artifacts only. The user request that selected or triggered this workflow authorizes planning only, even if it asks to build or fix something. Do not edit project code. After the planning artifacts are complete, stop. Do not start implementation in the same response, even if the initial request asks for it. Wait for a new user request after the artifacts are presented; then start the apply workflow.
