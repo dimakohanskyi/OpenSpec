@@ -310,8 +310,28 @@ apply:
     REVIEW — when every task is checked and the project's format/lint/tests pass:
     1. Commit the rest (excluding openspec/ unless `Commit artifacts: yes`),
        `git push -u origin HEAD`.
+       Make one commit per logical change. Use this message format:
+       ```
+       <type>(<KEY-123>): <imperative subject>
+
+       Problem: <what was broken or missing>
+       Cause: <what caused it, with file:line>
+       Fix: <what changed>
+       Verify: <test or command that proves it>
+
+       Refs: <KEY-123> <jira-url>
+       ```
+       - type: feat, fix, refactor, test, docs, chore, ci, or perf.
+       - Scope: the Jira key. If Jira is off, use the code area (`feat(archive): ...`)
+         and omit the Refs line.
+       - Subject: imperative, 72 characters or fewer, no period.
+       - Breaking change: add `!` after the scope and a `BREAKING CHANGE: <what>` line.
+       - Body: take the lines from proposal.md Why and What Changes. Write them in STE:
+         one statement per line, 20 words or fewer, active voice, no hedging.
+         Keep code names, paths, and commands exactly as they are.
+         Wrap lines at 72 characters. Omit Cause when there is no defect.
     2. Unless `gh pr view` finds one, `gh pr create --base <base-branch>` using the
-       confirmed `Base branch:` from proposal.md — title `<KEY-123>: <proposal title>` (just `<proposal title>` if Jira off),
+       confirmed `Base branch:` from proposal.md — title `<type>(<KEY-123>): <proposal title>` (the scope is the code area if Jira off),
        body: proposal summary, Jira link (if on), change dir path. If an existing PR targets
        a different base, pause and ask the user before changing it.
     3. Jira on only: move the Jira ticket to the transition containing "Review" (none: list and ask);
