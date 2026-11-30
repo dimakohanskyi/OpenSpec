@@ -18,6 +18,7 @@ import {
   getOnboardSkillTemplate,
   getOpsxProposeSkillTemplate,
   getLearnSkillTemplate,
+  getQuickSkillTemplate,
   getOpsxExploreCommandTemplate,
   getOpsxNewCommandTemplate,
   getOpsxContinueCommandTemplate,
@@ -31,6 +32,7 @@ import {
   getOpsxOnboardCommandTemplate,
   getOpsxProposeCommandTemplate,
   getOpsxLearnCommandTemplate,
+  getOpsxQuickCommandTemplate,
   type SkillTemplate,
 } from '../templates/skill-templates.js';
 import type { CommandContent } from '../command-generation/index.js';
@@ -93,6 +95,7 @@ function allSkillTemplates(): SkillTemplateEntry[] {
     { template: getOnboardSkillTemplate(), dirName: 'openspec-onboard', workflowId: 'onboard' },
     { template: getOpsxProposeSkillTemplate(), dirName: 'openspec-propose', workflowId: 'propose' },
     { template: getLearnSkillTemplate(), dirName: 'openspec-learn', workflowId: 'learn' },
+    { template: getQuickSkillTemplate(), dirName: 'openspec-quick', workflowId: 'quick' },
   ];
 }
 
@@ -116,6 +119,7 @@ export function getCommandTemplates(workflowFilter?: readonly string[]): Command
     { template: getOpsxOnboardCommandTemplate(), id: 'onboard' },
     { template: getOpsxProposeCommandTemplate(), id: 'propose' },
     { template: getOpsxLearnCommandTemplate(), id: 'learn' },
+    { template: getOpsxQuickCommandTemplate(), id: 'quick' },
   ];
 
   if (!workflowFilter) return all;

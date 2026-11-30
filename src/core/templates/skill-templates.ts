@@ -19,4 +19,5 @@ export { getVerifyChangeSkillTemplate, getOpsxVerifyCommandTemplate } from './wo
 export { getOnboardSkillTemplate, getOpsxOnboardCommandTemplate } from './workflows/onboard.js';
 export { getOpsxProposeSkillTemplate, getOpsxProposeCommandTemplate } from './workflows/propose.js';
 export { getLearnSkillTemplate, getOpsxLearnCommandTemplate } from './workflows/learn.js';
+export { getQuickSkillTemplate, getOpsxQuickCommandTemplate } from './workflows/quick.js';
 export { getFeedbackSkillTemplate } from './workflows/feedback.js';

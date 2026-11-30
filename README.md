@@ -154,60 +154,66 @@ These are skills. Most tools invoke them as `/openspec-propose` and Codex as `$o
 >
 > Also works with npm, Homebrew, pnpm, yarn, bun, and Nix. [See installation options](https://openspec.dev/docs/installation).
 
-## This fork's workflow: spec → Jira → branch → PR
+## This fork's workflows
 
-This fork extends the default `spec-driven` schema so `/openspec-apply-change` also runs your team's delivery flow. Planning (`proposal` → `specs` → `design` → `tasks`) is unchanged. Only apply is different.
+This fork adds delivery to OpenSpec: a Jira ticket, a branch, and a PR. It has three workflows, chosen by the size of the work. Every final report uses [ASD-STE100](https://www.asd-ste100.org/) Simplified Technical English with fixed headers: `STATUS`, `RESULT`, `CHANGES`, `VERIFICATION`, `RISKS` and `ACTIONS FOR YOU`.
 
-```text
-/openspec-propose  →  review the plan  →  /openspec-apply-change  →  PR in Review  →  /openspec-archive-change
-```
+<p align="center"><img src="assets/workflows/choose.png" alt="Which workflow: spec-driven for features, quick guided or quick autonomous for small work" width="100%"></p>
 
 ### One-time setup
 
-Add these lines to `context` in `openspec/config.yaml`. All are optional.
+You need `git` and the `gh` CLI. For Jira, connect a **Jira MCP server** to your AI tool, or set `Jira: off`. Add these optional lines to `context` in `openspec/config.yaml`:
 
 ```yaml
 context: |
   Jira project: ABC          # skip it and the agent lists your projects and asks once
-  Jira: off                  # skip Jira entirely; branch, worktree, commit, push and PR still run
+  Jira: off                  # no Jira; branch, commit, push and PR still run
   Commit artifacts: yes      # skip it and openspec/ files are never committed
+  Default base: main         # quick mode: base branch for the PR
+  Quick max files: 5         # quick mode: bigger work stops and escalates
 ```
 
-You need `git` and the `gh` CLI. Unless you set `Jira: off`, you also need a **Jira MCP server** connected to your AI tool. With `Jira: off` the ticket steps are skipped, the branch is named `<change-name>` and the PR title is just the proposal title.
+`/openspec-quick` and `/openspec-learn` are opt-in. Enable them with `openspec config profile`, then `openspec update`.
 
-### What happens when you run apply
+### Full spec-driven workflow
 
-**Start** (before the first task):
+For features and behavior changes. Planning is the standard OpenSpec flow. Apply asks for the base branch and the Jira assignee, then creates the ticket, branch and PR. If other work is in your checkout, it uses a `git worktree`.
 
-1. The agent asks **which branch to start from and open the PR against**, and **who to assign the Jira ticket to**. If you don't name an assignee, it uses the current Jira user. Nothing is created until you answer. Your answer is saved as `Base branch:` in `proposal.md`.
-2. It creates a Jira Story, or a Task if there is no Story. The ticket has the proposal title, the Why and What Changes, and the task list. It is assigned explicitly and moved to *In Progress*. `Jira: KEY-123 <url>` is added to `proposal.md`.
-3. It creates the branch `KEY-123-<change-name>`. If other work is already in your checkout, it uses a separate `git worktree` instead.
-4. The OpenSpec change files are committed only if you set `Commit artifacts: yes`.
+<p align="center"><img src="assets/workflows/spec-driven.png" alt="Spec-driven workflow: propose, review the plan, apply, ticket and branch, implement, open the PR, archive" width="100%"></p>
 
-**Implement:** the agent works through `tasks.md` and ticks each task off.
+Defined in [`schemas/spec-driven/schema.yaml`](schemas/spec-driven/schema.yaml).
 
-**Review** (all tasks done, format, lint and tests pass):
+### Quick mode — guided
 
-1. It commits and pushes the branch. `openspec/` is left out unless you opted in.
-2. It opens a PR titled `KEY-123: <proposal title>` against your chosen base branch, or reuses the existing PR.
-3. It moves the Jira ticket to *Review* and comments the PR link on it.
-4. It reports the ticket, PR URL and branch or worktree path.
+For bug fixes, small enhancements and chores. One file, `brief.md`, replaces the four planning files. You review the brief once, then apply runs with no questions.
 
-Resuming later is safe. If `proposal.md` already has `Jira:` and `Base branch:` and you're on the task branch, the start step is skipped.
+<p align="center"><img src="assets/workflows/quick-guided.png" alt="Quick guided workflow: discuss, propose quick, write brief, review the brief, apply, ticket branch and code, open the PR, clean up" width="100%"></p>
 
-The workflow is defined in [`schemas/spec-driven/schema.yaml`](schemas/spec-driven/schema.yaml) under `apply.instruction`.
+### Quick mode — autonomous
+
+The same quick workflow with no stops. Use it for well-described bugs, or for background runs with GitHub Copilot CLI:
+
+```bash
+copilot -p "Use openspec-quick: <problem>" --allow-all-tools
+```
+
+<p align="center"><img src="assets/workflows/quick-autonomous.png" alt="Quick autonomous workflow: describe the problem, find the root cause, write the brief, escalation check, ticket branch and code, open the PR, clean up, review the PR" width="100%"></p>
+
+Both quick workflows put the brief in the PR description, then delete the change directory. Quick changes are never committed or archived. Defined in [`schemas/quick/schema.yaml`](schemas/quick/schema.yaml).
 
 ### Learn from finished work (opt-in)
 
-`/openspec-learn` reviews a completed change, PR or diff and gives up to three lessons. Each lesson cites files and lines. It never edits code, and it runs only when you ask. Enable it with `openspec config profile`, then `openspec update`.
+<p align="center"><img src="assets/workflows/learn.png" alt="Learn workflow: ask to learn, read the work, up to three lessons, optional Obsidian note" width="100%"></p>
 
-To save lessons to an Obsidian note, set a vault path. The agent shows you the note and asks before writing anything.
+To save lessons to Obsidian, set a vault path. The agent asks before it writes a note.
 
 ```yaml
 # openspec/config.yaml
 learn:
   obsidianVaultPath: /path/to/your/vault   # or set OPENSPEC_OBSIDIAN_VAULT
 ```
+
+The diagrams come from [`assets/workflows/workflows.html`](assets/workflows/workflows.html). Run `assets/workflows/render.sh` after you edit it.
 
 ## Docs
 

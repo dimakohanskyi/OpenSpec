@@ -316,6 +316,30 @@ apply:
        a different base, pause and ask the user before changing it.
     3. Jira on only: move the Jira ticket to the transition containing "Review" (none: list and ask);
        comment the PR URL on it.
-    4. Report ticket status (if Jira on), PR URL, branch/worktree path. If a worktree was used,
-       suggest `git worktree remove <path>` after the PR opens, from another
-       directory and only after checking for uncommitted changes; do not run it.
+    4. Print the final report in ASD-STE100 Simplified Technical English (STE):
+       one statement per sentence, 20 words or fewer for instructions, active voice,
+       imperative for actions, no hedging. Use these headers exactly:
+       ```
+       STATUS: DONE | PARTIAL | BLOCKED
+       CHANGE: <change-name>  JIRA: <KEY-123 + status, or off>  BRANCH: <branch or worktree path>
+       PR: <url>
+
+       RESULT
+       - <what the system does now, one fact per line>
+
+       CHANGES
+       - <file:line> — <imperative description>
+
+       VERIFICATION
+       - <command>: <result>
+       - Not verified: <item>. Reason: <reason>.
+
+       RISKS
+       - <risk, or "None found.">
+
+       ACTIONS FOR YOU
+       1. <imperative action>
+       ```
+       If a worktree was used, add an action to run `git worktree remove <path>` after
+       the PR opens, from another directory and only after checking for uncommitted
+       changes; do not run it.
