@@ -26,6 +26,10 @@ import {
   getOpsxSyncCommandTemplate,
   getOpsxProposeCommandTemplate,
   getOpsxProposeSkillTemplate,
+  getLearnSkillTemplate,
+  getOpsxLearnCommandTemplate,
+  getQuickSkillTemplate,
+  getOpsxQuickCommandTemplate,
   getOpsxUpdateCommandTemplate,
   getOpsxVerifyCommandTemplate,
   getSyncSpecsSkillTemplate,
@@ -84,6 +88,10 @@ const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
   getOpsxProposeCommandTemplate: '542b86e971fbeb04c76b0fe1199e439e78b38774abb7b77581df82e258b9cad6',
   getFeedbackSkillTemplate: 'dabeb5e825b9349abc8156c3e7b8608f27987912a6d9bf47ef29addde6138133',
   getUpdateChangeSkillTemplate: '3f7706b74a21ae5fba964a6589da1cd5ba18991b9ebb06ac3343295226d00ca9',
+  getLearnSkillTemplate: 'de5fc28d42f0de92e38e06afa7f20e2ae14eac9f20ced87135f5bcc8ffc8bcd9',
+  getOpsxLearnCommandTemplate: 'b0b909a56669c6914c6d497c4ff22501c4419c96bc241571224e527945fd5f22',
+  getQuickSkillTemplate: '4b21e50911caedbe37e1b27b901bf7b48aaa3fd493484ad8f23a991383a7cb5f',
+  getOpsxQuickCommandTemplate: '3a7e3041e48b7f91bda0c85a347c31b0ada089947a2adc9803764c89e7797df1',
   getOpsxUpdateCommandTemplate: '2fd741565374d8f26ca26c7428b6ed48e0ed9d0b4b32722b0a2629c7ef2b38b7',
 };
 
@@ -99,6 +107,8 @@ const EXPECTED_GENERATED_SKILL_CONTENT_HASHES: Record<string, string> = {
   'openspec-verify-change': '8e547cddf53b89c95fc17d6c30decdc9a8b507bed242fae02b42a6f48c025177',
   'openspec-onboard': '4e661e271eadbbcf9cc1a87189637cc725de7624abac6f325c1b1a58aed6c6fe',
   'openspec-propose': 'a02bf8d97ec10bd3a2a74ee67c7994d206ec55f55402121b9f7da36c22779833',
+  'openspec-learn': '7168b21b8732bec9144cb6101725f4b0f3960f99312902c3c0dea8d0427d1854',
+  'openspec-quick': '243412acae515f2c13596581022c36400ed84b2c5abb2b7e60dfb76b1ce7eacb',
   'openspec-update-change': 'cee18194a8b231376343a3fe2ab330145929ee310333d8684aa48422d1dd8b10',
 };
 
@@ -116,6 +126,8 @@ const GENERATED_SKILL_FACTORIES: Array<[string, () => SkillTemplate]> = [
   ['openspec-verify-change', getVerifyChangeSkillTemplate],
   ['openspec-onboard', getOnboardSkillTemplate],
   ['openspec-propose', getOpsxProposeSkillTemplate],
+  ['openspec-learn', getLearnSkillTemplate],
+  ['openspec-quick', getQuickSkillTemplate],
   ['openspec-update-change', getUpdateChangeSkillTemplate],
 ];
 
@@ -211,6 +223,10 @@ describe('skill templates split parity', () => {
       getOpsxProposeCommandTemplate,
       getFeedbackSkillTemplate,
       getUpdateChangeSkillTemplate,
+      getLearnSkillTemplate,
+      getOpsxLearnCommandTemplate,
+      getQuickSkillTemplate,
+      getOpsxQuickCommandTemplate,
       getOpsxUpdateCommandTemplate,
     };
 

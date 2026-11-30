@@ -17,6 +17,7 @@ export const OPENSPEC_SKILL_NAMES = [
   'openspec-onboard',
   'openspec-propose',
   'openspec-learn',
+  'openspec-quick',
 ] as const;
 
 export const OPENSPEC_MARKERS = {

@@ -45,6 +45,16 @@ describe('one skill text for every workflow profile', () => {
     expect(skill?.template.instructions).toContain('wait for explicit approval before creating or modifying a file');
   });
 
+  it('installs the quick workflow as both a skill and a command', () => {
+    const skill = getSkillTemplates(['quick'])[0];
+    const command = getCommandContents(['quick'])[0];
+    expect(skill?.dirName).toBe('openspec-quick');
+    expect(command?.id).toBe('quick');
+    expect(command?.body).toBe(skill?.template.instructions);
+    expect(skill?.template.instructions).toContain('openspec new change "<name>" --schema quick');
+    expect(skill?.template.instructions).toContain('Never ask the user a question');
+  });
+
   it.each(WORKFLOW_LISTS)('returns only the listed skills for %s, each with the unfiltered text', (_label, workflows) => {
     const selected = getSkillTemplates(workflows);
 

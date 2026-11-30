@@ -233,6 +233,10 @@ export const WORKFLOW_PROMPT_META: Record<string, WorkflowPromptMeta> = {
     name: 'Learn from work',
     description: 'Review useful lessons from a change or fix',
   },
+  quick: {
+    name: 'Quick change',
+    description: 'Brief, implement, and open a PR for small work with no questions',
+  },
 };
 
 

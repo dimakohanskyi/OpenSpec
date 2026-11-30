@@ -62,6 +62,7 @@ const COMMAND_TO_SKILL_NAME: Record<string, string> = {
   'onboard': 'openspec-onboard',
   'propose': 'openspec-propose',
   'learn': 'openspec-learn',
+  'quick': 'openspec-quick',
 };
 
 /**

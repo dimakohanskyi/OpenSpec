@@ -1,0 +1,120 @@
+name: quick
+version: 1
+description: Small work (bug fix, small enhancement, chore) - one brief, then apply
+artifacts:
+  - id: brief
+    generates: brief.md
+    description: One-page brief - problem, root cause, fix, verification, tasks
+    template: brief.md
+    instruction: |
+      Create brief.md for a small change: a bug fix, a small enhancement, or a chore.
+
+      Write in ASD-STE100 Simplified Technical English (STE) in every stage of
+      this workflow - the brief, progress messages, and the final report:
+      - One instruction or one statement per sentence.
+      - Procedural sentences: 20 words or fewer. Descriptive sentences: 25 words or fewer.
+      - Use the active voice. Use the imperative for instructions.
+      - Use one word for one meaning. Do not use synonyms for the same thing.
+      - Do not hedge. Write a fact, or write that it is unknown and why.
+      - Keep paragraphs to 6 sentences or fewer.
+
+      Sections (follow the template):
+      - **Title**: one imperative line. It becomes the PR title.
+      - **Problem**: what is broken or missing, and how to reproduce it.
+      - **Root cause**: what causes it, with file:line references. Read the code
+        before you write this section. Do not guess.
+      - **Fix**: what changes, and which files.
+      - **Verify**: the test, command, or observable result that proves the fix.
+      - **Assumptions**: every decision made without the user. "None" if none.
+      - **Tasks**: checkboxes `- [ ] N Task; how to verify it`. Apply tracks them.
+        Add a test task for a bug fix. The last task runs format, lint, and tests.
+
+      Quick changes make no spec changes. Set `skip_specs: true` in the change's
+      `.openspec.yaml`, so `openspec validate` accepts the change.
+
+      Escalation: this schema is for small work only. If the fix changes
+      behavior that users or downstream systems can see, or touches more than
+      `Quick max files:` files from openspec/config.yaml `context` (default 5),
+      write the brief, then state in it under Assumptions: "Escalate: <reason>".
+      Recommend the spec-driven workflow to the user.
+    requires: []
+
+apply:
+  requires: [brief]
+  tracks: brief.md
+  instruction: |
+    Write every message in STE, as the brief instruction defines.
+
+    START — before the first pending task. Do not ask the user any question in this
+    workflow. Take every decision from config or from the defaults below.
+    Skip START if brief.md already has `Base branch:` and you are on its task branch.
+    0. Escalation check: if brief.md has an "Escalate:" line, or the fix now changes
+       behavior users can see, or touches more than `Quick max files:` (default 5)
+       files, stop. Do not create a ticket, branch, or PR. Report `STATUS: BLOCKED`
+       (format below) with the reason, and recommend the spec-driven workflow.
+    1. Base branch: `Default base:` in openspec/config.yaml `context`. If it is
+       missing, use the remote default branch
+       (`git symbolic-ref --short refs/remotes/origin/HEAD`, without `origin/`).
+       Verify the branch exists. Add `Base branch: <base-branch>` as line 2 of brief.md.
+    2. Jira is ON unless openspec/config.yaml `context` has `Jira: off`, or no Jira
+       MCP is available in this session. If no Jira MCP is available, treat Jira as
+       off and write that in the final report under RISKS.
+       Jira on: Jira project = `Jira project:` in openspec/config.yaml `context`.
+       If it is missing, treat Jira as off and write that in the report.
+       Create a Task (Bug for a bug fix, if the project has Bug) with the brief title
+       as summary and Problem + Fix as description. Assign it to the current Jira
+       user (the one the MCP is authenticated as). Add
+       `Jira: <KEY-123> <url>` as line 3 of brief.md. Move the ticket to In Progress.
+    3. Branch `<KEY-123>-<change-name>` (`<change-name>` if Jira is off):
+       - On the base branch with no changes outside this change dir:
+         `git switch -c <branch> <base-branch>`.
+       - Otherwise isolate the work in a worktree:
+         `git worktree add ../<repo-dir>-<branch> -b <branch> <base-branch>`,
+         copy this change dir and root `.env*` files into it, and do all further
+         work inside it.
+       Never stage or commit anything under openspec/. Quick changes are not
+       committed or archived.
+
+    Read brief.md, work through pending tasks, mark complete as you go.
+    If a task is unclear or blocked, do not ask: stop and report `STATUS: BLOCKED`.
+
+    REVIEW — when every task is checked and the project's format/lint/tests pass:
+    1. Commit the code (never openspec/), `git push -u origin HEAD`.
+    2. Unless `gh pr view` finds one, `gh pr create --base <base-branch>`.
+       Title: `<KEY-123>: <brief title>` (just `<brief title>` if Jira is off).
+       Body: the final report (below), then the full brief.md under `## Brief`.
+       If a PR already exists, update its body the same way with `gh pr edit`.
+    3. Jira on only: move the ticket to the transition containing "Review"
+       (none: leave it and write that under RISKS); comment the PR URL on it.
+    4. Delete the change: after the PR exists and its body holds the brief, remove
+       this change directory (`rm -rf <change-dir>`). If a worktree was used, remove
+       the change directory in both the worktree and the original checkout. Delete
+       nothing else.
+    5. Print the final report. If a worktree was used, add an action to run
+       `git worktree remove <path>` after merge.
+
+    Final report format (STE; use these headers exactly, omit none):
+    ```
+    STATUS: DONE | PARTIAL | BLOCKED
+    CHANGE: <change-name>  JIRA: <KEY-123 or off>  BRANCH: <branch>
+    PR: <url or none>
+
+    RESULT
+    - <what the system does now, one fact per line>
+
+    CHANGES
+    - <file:line> — <imperative description>
+
+    VERIFICATION
+    - <command>: <result>
+    - Not verified: <item>. Reason: <reason>.
+
+    RISKS
+    - <risk, or "None found.">
+
+    ACTIONS FOR YOU
+    1. <imperative action>
+    ```
+    DONE = PR open, all checks pass. PARTIAL = PR open, some items not verified.
+    BLOCKED = stopped before the PR; RESULT gives the reason. On BLOCKED, keep the
+    change directory so the user can continue.

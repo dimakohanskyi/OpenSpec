@@ -452,10 +452,82 @@ apply:
 
 The instruction sent to the agent when implementation starts (from [schema.yaml](https://github.com/Fission-AI/OpenSpec/blob/main/schemas/spec-driven/schema.yaml)):
 
-```md
+````md
+START — before the first pending task (skip only if proposal.md has a
+user-confirmed `Base branch:` line, `Jira:` too unless Jira is off, and you are
+already on its task branch).
+Jira is ON unless openspec/config.yaml `context` has `Jira: off`. When off, skip
+every Jira step below (assignee question, ticket, transitions, comments), use
+`<change-name>` as the branch name and `<proposal title>` as the PR title, and
+leave the branch, worktree, commit, push and PR steps unchanged.
+When on, use the configured Jira MCP; never hardcode ids.
+0. Ask the user which existing branch to start from AND target the PR against:
+   the default branch or a feature branch (for example, feature A for fixes).
+   Wait for their answer before creating a ticket, branch, or worktree; never
+   choose automatically. Verify the branch exists and record
+   `Base branch: <base-branch>` in proposal.md. Reuse that confirmed choice on resume.
+   If Jira is on, in the same question, ask who the Jira ticket should be assigned to; default
+   to the current Jira user (the one the MCP is authenticated as) if they give no
+   one. Resolve a named person to their account id via the Jira MCP user lookup.
+1. Ticket (Jira on only): Jira project = `Jira project:` in openspec/config.yaml `context`.
+   If missing, list visible Jira projects, pick the one matching the repo name,
+   confirm with the user once, then add `Jira project: <KEY>` to that context.
+   Create a Story (Task if no Story) — summary: proposal title; description:
+   Why + What Changes from proposal.md, the tasks.md list, path of the change dir.
+   Always set the assignee explicitly to the person chosen in step 0 (never leave
+   it unassigned or to the project default) and tell the user who it went to.
+   Put `Jira: <KEY-123> <url>` as line 2 of proposal.md. Move ticket to In Progress.
+2. Checkout, branch `<KEY-123>-<change-name>` (`<change-name>` if Jira off):
+   - On the confirmed base branch with no changes outside this change dir:
+     `git switch -c <branch> <base-branch>` (uncommitted artifacts come along).
+   - Otherwise another piece of work lives here, so isolate it in a worktree:
+     `git worktree add ../<repo-dir>-<KEY-123> -b <branch> <base-branch>`,
+     copy this change dir and root `.env*` files into it, tell the user the path,
+     and do all further work inside it.
+   Only if openspec/config.yaml `context` has `Commit artifacts: yes`, commit the
+   change dir: `docs(<KEY-123>): openspec <change-name>`. Otherwise (the default)
+   never stage or commit anything under openspec/.
+
 Read context files, work through pending tasks, mark complete as you go.
 Pause if you hit blockers or need clarification.
-```
+
+REVIEW — when every task is checked and the project's format/lint/tests pass:
+1. Commit the rest (excluding openspec/ unless `Commit artifacts: yes`),
+   `git push -u origin HEAD`.
+2. Unless `gh pr view` finds one, `gh pr create --base <base-branch>` using the
+   confirmed `Base branch:` from proposal.md — title `<KEY-123>: <proposal title>` (just `<proposal title>` if Jira off),
+   body: proposal summary, Jira link (if on), change dir path. If an existing PR targets
+   a different base, pause and ask the user before changing it.
+3. Jira on only: move the Jira ticket to the transition containing "Review" (none: list and ask);
+   comment the PR URL on it.
+4. Print the final report in ASD-STE100 Simplified Technical English (STE):
+   one statement per sentence, 20 words or fewer for instructions, active voice,
+   imperative for actions, no hedging. Use these headers exactly:
+   ```
+   STATUS: DONE | PARTIAL | BLOCKED
+   CHANGE: <change-name>  JIRA: <KEY-123 + status, or off>  BRANCH: <branch or worktree path>
+   PR: <url>
+
+   RESULT
+   - <what the system does now, one fact per line>
+
+   CHANGES
+   - <file:line> — <imperative description>
+
+   VERIFICATION
+   - <command>: <result>
+   - Not verified: <item>. Reason: <reason>.
+
+   RISKS
+   - <risk, or "None found.">
+
+   ACTIONS FOR YOU
+   1. <imperative action>
+   ```
+   If a worktree was used, add an action to run `git worktree remove <path>` after
+   the PR opens, from another directory and only after checking for uncommitted
+   changes; do not run it.
+````
 
 ## schema.yaml
 

@@ -32,6 +32,7 @@ const NATURAL_VERB_BY_WORKFLOW: Record<string, string> = {
   onboard: 'onboard',
   propose: 'propose',
   learn: 'learn',
+  quick: 'quick',
 };
 
 /**
