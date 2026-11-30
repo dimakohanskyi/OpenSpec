@@ -10,7 +10,7 @@ import { PROJECT_ROOT_GUARD } from './project-root.js';
 function getQuickInstructions(): string {
   return `Run a small change (bug fix, small enhancement, chore) end to end with the \`quick\` schema: write a brief, then apply it to a pull request. Do not stop between the two. Do not ask the user questions at any step.
 
-**Writing style**: Write every message in ASD-STE100 Simplified Technical English (STE): one statement per sentence; procedural sentences of 20 words or fewer, descriptive of 25 or fewer; active voice; imperative for instructions; one word for one meaning; no hedging.
+**Strict STE:** In this workflow, apply the writing style rules in every message with no exceptions. Only required formats (template headings, checkboxes, the report format) override them. Procedural sentences have 20 words or fewer, and descriptive sentences 25 or fewer.
 
 ${STORE_SELECTION_GUIDANCE}
 

@@ -156,7 +156,9 @@ These are skills. Most tools invoke them as `/openspec-propose` and Codex as `$o
 
 ## This fork's workflows
 
-This fork adds delivery to OpenSpec: a Jira ticket, a branch, and a PR. It has three workflows, chosen by the size of the work. Every final report uses [ASD-STE100](https://www.asd-ste100.org/) Simplified Technical English with fixed headers: `STATUS`, `RESULT`, `CHANGES`, `VERIFICATION`, `RISKS` and `ACTIONS FOR YOU`.
+This fork adds delivery to OpenSpec: a Jira ticket, a branch, and a PR. It has three workflows, chosen by the size of the work.
+
+**Writing style.** Every workflow writes in a practical subset of [ASD-STE100](https://www.asd-ste100.org/) Simplified Technical English. This covers chat replies and artifacts. The rules: one idea per sentence, short sentences, active voice, one term per thing, and no hedging. Technical terms are allowed. Required formats such as SHALL/MUST and WHEN/THEN win. Quick mode applies the rules strictly. Final reports use fixed headers: `STATUS`, `RESULT`, `CHANGES`, `VERIFICATION`, `RISKS` and `ACTIONS FOR YOU`. The rules are in [`writing-style.ts`](src/core/templates/workflows/writing-style.ts).
 
 <p align="center"><img src="assets/workflows/choose.png" alt="Which workflow: spec-driven for features, quick guided or quick autonomous for small work" width="100%"></p>
 

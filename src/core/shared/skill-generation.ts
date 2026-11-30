@@ -36,6 +36,7 @@ import {
   type SkillTemplate,
 } from '../templates/skill-templates.js';
 import type { CommandContent } from '../command-generation/index.js';
+import { withWritingStyle } from '../templates/workflows/writing-style.js';
 import { OPENSPEC_CLI_ALLOWED_TOOLS } from './allowed-tools.js';
 
 /**
@@ -81,6 +82,13 @@ export function stripVolatileFrontmatter(content: string): string {
 }
 
 function allSkillTemplates(): SkillTemplateEntry[] {
+  return rawSkillTemplates().map((entry) => ({
+    ...entry,
+    template: { ...entry.template, instructions: withWritingStyle(entry.template.instructions) },
+  }));
+}
+
+function rawSkillTemplates(): SkillTemplateEntry[] {
   return [
     { template: getExploreSkillTemplate(), dirName: 'openspec-explore', workflowId: 'explore' },
     { template: getNewChangeSkillTemplate(), dirName: 'openspec-new-change', workflowId: 'new' },
@@ -121,6 +129,7 @@ export function getCommandTemplates(workflowFilter?: readonly string[]): Command
     { template: getOpsxLearnCommandTemplate(), id: 'learn' },
     { template: getOpsxQuickCommandTemplate(), id: 'quick' },
   ];
+  for (const entry of all) entry.template = { ...entry.template, content: withWritingStyle(entry.template.content) };
 
   if (!workflowFilter) return all;
   const wanted = new Set<string>(workflowFilter);

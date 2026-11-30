@@ -6,6 +6,7 @@ import {
   getSkillTemplates,
 } from '../../../src/core/shared/skill-generation.js';
 import { ALL_WORKFLOWS } from '../../../src/core/profiles.js';
+import { WRITING_STYLE_GUIDANCE } from '../../../src/core/templates/workflows/writing-style.js';
 
 /**
  * A skill says the same thing to every user, whatever workflow profile they
@@ -43,6 +44,15 @@ describe('one skill text for every workflow profile', () => {
     expect(skill?.template.instructions).toContain('report the problem and ask rather than silently using another path');
     expect(skill?.template.instructions).toContain('unless the user explicitly asks for a note');
     expect(skill?.template.instructions).toContain('wait for explicit approval before creating or modifying a file');
+  });
+
+  it('opens every skill and command with the shared STE writing style', () => {
+    for (const { dirName, template } of getSkillTemplates()) {
+      expect(template.instructions.startsWith(WRITING_STYLE_GUIDANCE), dirName).toBe(true);
+    }
+    for (const entry of getCommandContents()) {
+      expect(entry.body.startsWith(WRITING_STYLE_GUIDANCE), entry.id).toBe(true);
+    }
   });
 
   it('installs the quick workflow as both a skill and a command', () => {
