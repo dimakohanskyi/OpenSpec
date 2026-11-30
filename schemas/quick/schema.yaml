@@ -80,8 +80,27 @@ apply:
 
     REVIEW — when every task is checked and the project's format/lint/tests pass:
     1. Commit the code (never openspec/), `git push -u origin HEAD`.
+       Make one commit per logical change. Use this message format:
+       ```
+       <type>(<KEY-123>): <imperative subject>
+
+       Problem: <what was broken or missing>
+       Cause: <what caused it, with file:line>
+       Fix: <what changed>
+       Verify: <test or command that proves it>
+
+       Refs: <KEY-123> <jira-url>
+       ```
+       - type: feat, fix, refactor, test, docs, chore, ci, or perf.
+       - Scope: the Jira key. If Jira is off, use the code area (`fix(archive): ...`)
+         and omit the Refs line.
+       - Subject: the brief title. Imperative, 72 characters or fewer, no period.
+       - Breaking change: add `!` after the scope and a `BREAKING CHANGE: <what>` line.
+       - Body: take each line from the matching brief section. Write it in STE.
+         Keep code names, paths, and commands exactly as they are.
+         Wrap lines at 72 characters. Chores and docs need only Fix and Verify.
     2. Unless `gh pr view` finds one, `gh pr create --base <base-branch>`.
-       Title: `<KEY-123>: <brief title>` (just `<brief title>` if Jira is off).
+       Title: the commit subject line (`<type>(<KEY-123>): <brief title>`).
        Body: the final report (below), then the full brief.md under `## Brief`.
        If a PR already exists, update its body the same way with `gh pr edit`.
     3. Jira on only: move the ticket to the transition containing "Review"
