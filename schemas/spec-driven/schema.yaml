@@ -324,7 +324,7 @@ apply:
        Verify: <test or command that proves it>
 
        Refs: <KEY-123> <jira-url>
-       Assisted-by: <agent>/<model>
+       Assisted-by: <agent-name>/<model>
        Workflow: spec-driven
        ```
        - type: feat, fix, refactor, test, docs, chore, ci, or perf.
@@ -336,13 +336,16 @@ apply:
          one statement per line, 20 words or fewer, active voice, no hedging.
          Keep code names, paths, and commands exactly as they are.
          Wrap lines at 72 characters. Omit Cause when there is no defect.
-       - Assisted-by: your agent runtime and model id, lowercase, for example
-         `copilot-cli/claude-sonnet-4.5`. Write `unknown` for a part you cannot find.
+       - Assisted-by: `<agent-name>/<model>`. `<agent-name>` is `Agent name:` in
+         openspec/config.yaml `context`. If it is missing, use your agent runtime
+         (for example `copilot-cli`). `<model>` is your model id, for example
+         `claude-sonnet-4.5`. Write `unknown` for a part you cannot find.
+         Example: `Assisted-by: atlas/claude-sonnet-4.5`.
          Never omit the Assisted-by and Workflow lines.
     2. Unless `gh pr view` finds one, `gh pr create --base <base-branch>` using the
        confirmed `Base branch:` from proposal.md — title `<type>(<KEY-123>): <proposal title>` (the scope is the code area if Jira off),
        body: proposal summary, Jira link (if on), change dir path.
-       Labels: `agent:<agent>` and `workflow:spec-driven`. Create a missing label
+       Labels: `agent:<agent-name>` and `workflow:spec-driven`. Create a missing label
        first with `gh label create <label> --force`. If an existing PR targets
        a different base, pause and ask the user before changing it.
     3. Jira on only: move the Jira ticket to the transition containing "Review" (none: list and ask);
@@ -353,7 +356,7 @@ apply:
        ```
        STATUS: DONE | PARTIAL | BLOCKED
        CHANGE: <change-name>  JIRA: <KEY-123 + status, or off>  BRANCH: <branch or worktree path>
-       AGENT: <agent>/<model>  WORKFLOW: spec-driven
+       AGENT: <agent-name>/<model>  WORKFLOW: spec-driven
        PR: <url>
 
        RESULT

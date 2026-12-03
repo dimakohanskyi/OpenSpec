@@ -31,7 +31,8 @@ describe('quick schema', () => {
     expect(brief).toContain('(default 10)');
     expect(apply).toContain('never copy `.env` or other `.env*` files');
     expect(apply).toContain('git worktree add .worktrees/<branch>');
-    expect(apply).toContain('Assisted-by: <agent>/<model>');
+    expect(apply).toContain('Assisted-by: <agent-name>/<model>');
+    expect(apply).toContain('`Agent name:` in');
     expect(apply).toContain('Workflow: quick');
   });
 });

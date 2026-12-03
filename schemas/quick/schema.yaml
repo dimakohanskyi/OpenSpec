@@ -98,7 +98,7 @@ apply:
        Verify: <test or command that proves it>
 
        Refs: <KEY-123> <jira-url>
-       Assisted-by: <agent>/<model>
+       Assisted-by: <agent-name>/<model>
        Workflow: quick
        ```
        - type: feat, fix, refactor, test, docs, chore, ci, or perf.
@@ -109,12 +109,15 @@ apply:
        - Body: take each line from the matching brief section. Write it in STE.
          Keep code names, paths, and commands exactly as they are.
          Wrap lines at 72 characters. Chores and docs need only Fix and Verify.
-       - Assisted-by: your agent runtime and model id, lowercase, for example
-         `copilot-cli/claude-sonnet-4.5`. Write `unknown` for a part you cannot find.
+       - Assisted-by: `<agent-name>/<model>`. `<agent-name>` is `Agent name:` in
+         openspec/config.yaml `context`. If it is missing, use your agent runtime
+         (for example `copilot-cli`). `<model>` is your model id, for example
+         `claude-sonnet-4.5`. Write `unknown` for a part you cannot find.
+         Example: `Assisted-by: atlas/claude-sonnet-4.5`.
          Never omit the Assisted-by and Workflow lines.
     2. Unless `gh pr view` finds one, `gh pr create --base <base-branch>`.
        Title: the commit subject line (`<type>(<KEY-123>): <brief title>`).
-       Labels: `agent:<agent>` and `workflow:quick`. Create a missing label first
+       Labels: `agent:<agent-name>` and `workflow:quick`. Create a missing label first
        with `gh label create <label> --force`.
        Body: the final report (below), then the full brief.md under `## Brief`.
        If a PR already exists, update its body the same way with `gh pr edit`.
@@ -131,7 +134,7 @@ apply:
     ```
     STATUS: DONE | PARTIAL | BLOCKED
     CHANGE: <change-name>  JIRA: <KEY-123 or off>  BRANCH: <branch>
-    AGENT: <agent>/<model>  WORKFLOW: quick
+    AGENT: <agent-name>/<model>  WORKFLOW: quick
     PR: <url or none>
 
     RESULT

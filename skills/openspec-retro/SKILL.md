@@ -31,7 +31,7 @@ Review finished agent work and improve the agent instructions. Find feedback tha
      --json number,url,title,state,labels,mergedAt,commits
    ```
 
-   An agent PR has a commit with an `Assisted-by:` trailer, or an `agent:*` label. Take the agent from `Assisted-by:` and the workflow from `Workflow:`. Use `unknown` when a trailer is missing. Skip PRs with the label `workflow:retro`.
+   An agent PR has a commit with an `Assisted-by:` trailer, or an `agent:*` label. Take the agent name from `Assisted-by: <agent-name>/<model>` and the workflow from `Workflow:`. Use `unknown` when a trailer is missing. Skip PRs with the label `workflow:retro`.
 
 2. **Collect feedback for each agent PR**
 
@@ -50,7 +50,7 @@ Review finished agent work and improve the agent instructions. Find feedback tha
 
 3. **Measure**
 
-   Make one table. One row for each agent and workflow pair. Columns: PRs, merged, closed without merge, open, review comments per PR, PRs with fix commits, failed CI runs, BLOCKED runs.
+   Make one table. One row for each agent name, model, and workflow. Columns: PRs, merged, closed without merge, open, review comments per PR, PRs with fix commits, failed CI runs, BLOCKED runs.
 
 4. **Find patterns**
 
@@ -88,10 +88,10 @@ Review finished agent work and improve the agent instructions. Find feedback tha
    Fix: <one line for each edit>
    Verify: <PR numbers the edits come from>
 
-   Assisted-by: <agent>/<model>
+   Assisted-by: <agent-name>/<model>
    Workflow: retro
    ```
-   Push, then run `gh pr create` with the report as the body and the labels `workflow:retro` and `agent:<agent>`. Create a missing label first with `gh label create <label> --force`. Never merge the PR.
+   Push, then run `gh pr create` with the report as the body and the labels `workflow:retro` and `agent:<agent-name>`. Take `<agent-name>` from `Agent name:` in openspec/config.yaml `context`, else use your agent runtime. Create a missing label first with `gh label create <label> --force`. Never merge the PR.
 
 8. **Report**
 
