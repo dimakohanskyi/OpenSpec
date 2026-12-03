@@ -31,6 +31,7 @@ export const ALL_WORKFLOWS = [
   'onboard',
   'learn',
   'quick',
+  'retro',
 ] as const;
 
 export type WorkflowId = (typeof ALL_WORKFLOWS)[number];

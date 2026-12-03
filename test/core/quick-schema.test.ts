@@ -23,4 +23,16 @@ describe('quick schema', () => {
     expect(apply).toContain('Never stage or commit anything under openspec/');
     expect(apply).toContain('Delete the change: after the PR exists');
   });
+
+  it('escalates only risky work, keeps secrets out of worktrees, and stamps the agent', () => {
+    const brief = schema.artifacts[0]?.instruction ?? '';
+    const apply = schema.apply?.instruction ?? '';
+    expect(brief).toContain('Escalate only if the change does one of these');
+    expect(brief).toContain('(default 10)');
+    expect(apply).toContain('never copy `.env` or other `.env*` files');
+    expect(apply).toContain('git worktree add .worktrees/<branch>');
+    expect(apply).toContain('Assisted-by: <agent-name>/<model>');
+    expect(apply).toContain('`Agent name:` in');
+    expect(apply).toContain('Workflow: quick');
+  });
 });

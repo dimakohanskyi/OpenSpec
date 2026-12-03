@@ -38,6 +38,7 @@ export const WORKFLOW_TO_SKILL_DIR: Record<WorkflowId, string> = {
   'propose': 'openspec-propose',
   'learn': 'openspec-learn',
   'quick': 'openspec-quick',
+  'retro': 'openspec-retro',
 };
 
 function toKnownWorkflows(workflows: readonly string[]): WorkflowId[] {

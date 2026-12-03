@@ -65,6 +65,16 @@ describe('one skill text for every workflow profile', () => {
     expect(skill?.template.instructions).toContain('Never ask the user a question');
   });
 
+  it('installs the retro workflow as both a skill and a command', () => {
+    const skill = getSkillTemplates(['retro'])[0];
+    const command = getCommandContents(['retro'])[0];
+    expect(skill?.dirName).toBe('openspec-retro');
+    expect(command?.id).toBe('retro');
+    expect(command?.body).toBe(skill?.template.instructions);
+    expect(skill?.template.instructions).toContain('It occurs in 2 or more different PRs');
+    expect(skill?.template.instructions).toContain('Never merge the retro PR');
+  });
+
   it.each(WORKFLOW_LISTS)('returns only the listed skills for %s, each with the unfiltered text', (_label, workflows) => {
     const selected = getSkillTemplates(workflows);
 

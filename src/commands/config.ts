@@ -237,6 +237,10 @@ export const WORKFLOW_PROMPT_META: Record<string, WorkflowPromptMeta> = {
     name: 'Quick change',
     description: 'Brief, implement, and open a PR for small work with no questions',
   },
+  retro: {
+    name: 'Agent retro',
+    description: 'Improve agent rules from finished agent PRs',
+  },
 };
 
 
