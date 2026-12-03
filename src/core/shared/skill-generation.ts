@@ -19,6 +19,7 @@ import {
   getOpsxProposeSkillTemplate,
   getLearnSkillTemplate,
   getQuickSkillTemplate,
+  getRetroSkillTemplate,
   getOpsxExploreCommandTemplate,
   getOpsxNewCommandTemplate,
   getOpsxContinueCommandTemplate,
@@ -33,6 +34,7 @@ import {
   getOpsxProposeCommandTemplate,
   getOpsxLearnCommandTemplate,
   getOpsxQuickCommandTemplate,
+  getOpsxRetroCommandTemplate,
   type SkillTemplate,
 } from '../templates/skill-templates.js';
 import type { CommandContent } from '../command-generation/index.js';
@@ -104,6 +106,7 @@ function rawSkillTemplates(): SkillTemplateEntry[] {
     { template: getOpsxProposeSkillTemplate(), dirName: 'openspec-propose', workflowId: 'propose' },
     { template: getLearnSkillTemplate(), dirName: 'openspec-learn', workflowId: 'learn' },
     { template: getQuickSkillTemplate(), dirName: 'openspec-quick', workflowId: 'quick' },
+    { template: getRetroSkillTemplate(), dirName: 'openspec-retro', workflowId: 'retro' },
   ];
 }
 
@@ -128,6 +131,7 @@ export function getCommandTemplates(workflowFilter?: readonly string[]): Command
     { template: getOpsxProposeCommandTemplate(), id: 'propose' },
     { template: getOpsxLearnCommandTemplate(), id: 'learn' },
     { template: getOpsxQuickCommandTemplate(), id: 'quick' },
+    { template: getOpsxRetroCommandTemplate(), id: 'retro' },
   ];
   for (const entry of all) entry.template = { ...entry.template, content: withWritingStyle(entry.template.content) };
 

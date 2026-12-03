@@ -30,6 +30,8 @@ import {
   getOpsxLearnCommandTemplate,
   getQuickSkillTemplate,
   getOpsxQuickCommandTemplate,
+  getRetroSkillTemplate,
+  getOpsxRetroCommandTemplate,
   getOpsxUpdateCommandTemplate,
   getOpsxVerifyCommandTemplate,
   getSyncSpecsSkillTemplate,
@@ -92,6 +94,8 @@ const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
   getOpsxLearnCommandTemplate: 'b0b909a56669c6914c6d497c4ff22501c4419c96bc241571224e527945fd5f22',
   getQuickSkillTemplate: '21e375da79c357447120b3a21617ac38416282a136fd350b1c7a003647d9a505',
   getOpsxQuickCommandTemplate: 'adc770c057cb01c382a1d134431947d2c866b1fbfee83418bd11ae53fee1822b',
+  getRetroSkillTemplate: '0e19060735ff0b785da93e73ce2bc62ae826959a92a4494a026c3fcb4cf1d6d4',
+  getOpsxRetroCommandTemplate: '95cc19ea1d932c9c18b45129bcb627ef26dbb1d8d914660e84f58206ea1d0208',
   getOpsxUpdateCommandTemplate: '2fd741565374d8f26ca26c7428b6ed48e0ed9d0b4b32722b0a2629c7ef2b38b7',
 };
 
@@ -109,6 +113,7 @@ const EXPECTED_GENERATED_SKILL_CONTENT_HASHES: Record<string, string> = {
   'openspec-propose': 'c6361794a2ed3ee0e84ae6d20becdc293d8e34ac3f58b3ead9e43ff92394904b',
   'openspec-learn': 'f96e35abb114b13ee01ccc78ac20aa9887d204c91761137aeaa4461c14a12af8',
   'openspec-quick': '55fe212fe8b06944465aea96b8d6965378adfdb107186f83d77e177c6e4e316c',
+  'openspec-retro': '65e613f82d25101a5990a2e7fba1667692ca38b2f420356f45e26764e86d429e',
   'openspec-update-change': 'b4d7b796575a79fb5790ef21075a9b8e107d55f6766f286729a14cd99c67ff9e',
 };
 
@@ -128,6 +133,7 @@ const GENERATED_SKILL_FACTORIES: Array<[string, () => SkillTemplate]> = [
   ['openspec-propose', getOpsxProposeSkillTemplate],
   ['openspec-learn', getLearnSkillTemplate],
   ['openspec-quick', getQuickSkillTemplate],
+  ['openspec-retro', getRetroSkillTemplate],
   ['openspec-update-change', getUpdateChangeSkillTemplate],
 ];
 
@@ -227,6 +233,8 @@ describe('skill templates split parity', () => {
       getOpsxLearnCommandTemplate,
       getQuickSkillTemplate,
       getOpsxQuickCommandTemplate,
+      getRetroSkillTemplate,
+      getOpsxRetroCommandTemplate,
       getOpsxUpdateCommandTemplate,
     };
 

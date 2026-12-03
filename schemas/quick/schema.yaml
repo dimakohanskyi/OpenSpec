@@ -32,11 +32,16 @@ artifacts:
       Quick changes make no spec changes. Set `skip_specs: true` in the change's
       `.openspec.yaml`, so `openspec validate` accepts the change.
 
-      Escalation: this schema is for small work only. If the fix changes
-      behavior that users or downstream systems can see, or touches more than
-      `Quick max files:` files from openspec/config.yaml `context` (default 5),
-      write the brief, then state in it under Assumptions: "Escalate: <reason>".
-      Recommend the spec-driven workflow to the user.
+      Escalation: this schema is for small work. A change that users can see is
+      allowed. Escalate only if the change does one of these:
+      - Changes auth, permissions, or the handling of secrets.
+      - Adds or changes a database migration.
+      - Breaks a public contract: removes or renames an API or GraphQL field,
+        or changes a response shape that clients read.
+      - Touches more than `Quick max files:` non-test files from
+        openspec/config.yaml `context` (default 10). Test files do not count.
+      If one applies, write the brief, then state under Assumptions:
+      "Escalate: <reason>". Recommend the spec-driven workflow to the user.
     requires: []
 
 apply:
@@ -48,9 +53,9 @@ apply:
     START — before the first pending task. Do not ask the user any question in this
     workflow. Take every decision from config or from the defaults below.
     Skip START if brief.md already has `Base branch:` and you are on its task branch.
-    0. Escalation check: if brief.md has an "Escalate:" line, or the fix now changes
-       behavior users can see, or touches more than `Quick max files:` (default 5)
-       files, stop. Do not create a ticket, branch, or PR. Report `STATUS: BLOCKED`
+    0. Escalation check: if brief.md has an "Escalate:" line, or the fix now meets
+       an escalation rule of the brief instruction (auth, migration, broken public
+       contract, more than `Quick max files:` non-test files, default 10), stop. Do not create a ticket, branch, or PR. Report `STATUS: BLOCKED`
        (format below) with the reason, and recommend the spec-driven workflow.
     1. Base branch: `Default base:` in openspec/config.yaml `context`. If it is
        missing, use the remote default branch
@@ -69,9 +74,12 @@ apply:
        - On the base branch with no changes outside this change dir:
          `git switch -c <branch> <base-branch>`.
        - Otherwise isolate the work in a worktree:
-         `git worktree add ../<repo-dir>-<branch> -b <branch> <base-branch>`,
-         copy this change dir and root `.env*` files into it, and do all further
-         work inside it.
+         `git worktree add .worktrees/<branch> -b <branch> <base-branch>`.
+         Add `.worktrees/` to `.git/info/exclude` if it is not there.
+         Copy this change dir into the worktree. Do all further work inside it.
+       - Env files: never copy `.env` or other `.env*` files. If root `.env.test`
+         exists, copy it into the worktree as `.env`. A test that needs a missing
+         secret is "Not verified" in the report, with the secret name as reason.
        Never stage or commit anything under openspec/. Quick changes are not
        committed or archived.
 
@@ -90,6 +98,8 @@ apply:
        Verify: <test or command that proves it>
 
        Refs: <KEY-123> <jira-url>
+       Assisted-by: <agent>/<model>
+       Workflow: quick
        ```
        - type: feat, fix, refactor, test, docs, chore, ci, or perf.
        - Scope: the Jira key. If Jira is off, use the code area (`fix(archive): ...`)
@@ -99,8 +109,13 @@ apply:
        - Body: take each line from the matching brief section. Write it in STE.
          Keep code names, paths, and commands exactly as they are.
          Wrap lines at 72 characters. Chores and docs need only Fix and Verify.
+       - Assisted-by: your agent runtime and model id, lowercase, for example
+         `copilot-cli/claude-sonnet-4.5`. Write `unknown` for a part you cannot find.
+         Never omit the Assisted-by and Workflow lines.
     2. Unless `gh pr view` finds one, `gh pr create --base <base-branch>`.
        Title: the commit subject line (`<type>(<KEY-123>): <brief title>`).
+       Labels: `agent:<agent>` and `workflow:quick`. Create a missing label first
+       with `gh label create <label> --force`.
        Body: the final report (below), then the full brief.md under `## Brief`.
        If a PR already exists, update its body the same way with `gh pr edit`.
     3. Jira on only: move the ticket to the transition containing "Review"
@@ -116,6 +131,7 @@ apply:
     ```
     STATUS: DONE | PARTIAL | BLOCKED
     CHANGE: <change-name>  JIRA: <KEY-123 or off>  BRANCH: <branch>
+    AGENT: <agent>/<model>  WORKFLOW: quick
     PR: <url or none>
 
     RESULT
