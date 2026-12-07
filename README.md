@@ -156,7 +156,7 @@ These are skills. Most tools invoke them as `/openspec-propose` and Codex as `$o
 
 ## This fork's workflows
 
-This fork adds delivery to OpenSpec: a Jira ticket, a branch, and a PR. It has three workflows, chosen by the size of the work.
+This fork adds delivery to OpenSpec: a Jira ticket, a branch, and a PR. Three workflows deliver work, chosen by its size: spec-driven, quick guided, and quick autonomous. Three opt-in workflows check and improve that work: review, learn, and retro.
 
 **Writing style.** Every workflow writes in a practical subset of [ASD-STE100](https://www.asd-ste100.org/) Simplified Technical English. This covers chat replies and artifacts. The rules: one idea per sentence, short sentences, active voice, one term per thing, and no hedging. Technical terms are allowed. Required formats such as SHALL/MUST and WHEN/THEN win. Quick mode applies the rules strictly. Final reports use fixed headers: `STATUS`, `RESULT`, `CHANGES`, `VERIFICATION`, `RISKS` and `ACTIONS FOR YOU`. The rules are in [`writing-style.ts`](src/core/templates/workflows/writing-style.ts).
 
@@ -172,10 +172,24 @@ context: |
   Jira: off                  # no Jira; branch, commit, push and PR still run
   Commit artifacts: yes      # skip it and openspec/ files are never committed
   Default base: main         # quick mode: base branch for the PR
-  Quick max files: 5         # quick mode: bigger work stops and escalates
+  Quick max files: 10        # quick mode: more non-test files stops and escalates (default 10)
+  Agent name: atlas          # name in the Assisted-by trailer and the agent:* label
+  Review model: gpt-5.2      # review: model the reviewer session must use
+  Run: pnpm build && node bin/app.js   # review: how to build and start the program for black-box checks
 ```
 
-`/openspec-quick` and `/openspec-learn` are opt-in. Enable them with `openspec config profile`, then `openspec update`.
+`/openspec-quick`, `/openspec-review`, `/openspec-learn` and `/openspec-retro` are opt-in. Enable them with `openspec config profile`, then `openspec update`.
+
+### Agent stamp
+
+Every commit an agent makes ends with two trailers. Every PR gets two labels. Retro and review use them to tell which agent and which workflow made the work.
+
+```text
+Assisted-by: <agent-name>/<model>     # agent name from `Agent name:`, else the agent runtime
+Workflow: spec-driven | quick | retro | review   # review puts it in its PR comment
+```
+
+Labels: `agent:<agent-name>` and `workflow:<workflow>`. Worktrees go in `.worktrees/`. They get `.env.test`, never `.env` or other `.env*` files.
 
 ### Full spec-driven workflow
 
@@ -187,7 +201,7 @@ Defined in [`schemas/spec-driven/schema.yaml`](schemas/spec-driven/schema.yaml).
 
 ### Quick mode — guided
 
-For bug fixes, small enhancements and chores. One file, `brief.md`, replaces the four planning files. You review the brief once, then apply runs with no questions.
+For bug fixes, small enhancements and chores. Quick escalates to spec-driven only for auth, migrations, broken contracts, or more than `Quick max files:` non-test files. One file, `brief.md`, replaces the four planning files. You review the brief once, then apply runs with no questions.
 
 <p align="center"><img src="assets/workflows/quick-guided.png" alt="Quick guided workflow: discuss, propose quick, write brief, review the brief, apply, ticket branch and code, open the PR, clean up" width="100%"></p>
 
@@ -203,6 +217,22 @@ copilot -p "Use openspec-quick: <problem>" --allow-all-tools
 
 Both quick workflows put the brief in the PR description, then delete the change directory. Quick changes are never committed or archived. Defined in [`schemas/quick/schema.yaml`](schemas/quick/schema.yaml).
 
+### Independent review (opt-in)
+
+Run it in a **new** session, after the implementer opens the PR. Give it a PR number, a PR URL, a branch, or a Jira key:
+
+```bash
+copilot --model <review-model> -p "Use openspec-review: <PR or Jira key>" --allow-all-tools
+```
+
+- **No implementer context.** The reviewer reads the intent only: the PR description, the Jira ticket, `proposal.md` or `brief.md`, and the spec deltas. It never reads `design.md`, `tasks.md` notes, commit bodies, or the implementer's session.
+- **Proof, not green tests.** New tests must fail when the non-test files go back to the base version. A test that still passes does not test the change. Each spec scenario then runs as a black box against the real program, with the `Run:` commands. Green tests alone never give PASS.
+- **Output.** One summary comment in STE with a PROOF table, inline comments only for findings that need a human (confidence 80 or more), and one label: `review:pass`, `review:needs-human`, or `review:not-verified`.
+- **Re-review.** Run it again after fixes. It reviews the whole PR and marks each earlier finding RESOLVED or OPEN.
+- **Model.** Set `Review model:`. The report warns when the reviewer uses the same model as the implementer.
+
+The reviewer never pushes, approves, or merges.
+
 ### Learn from finished work (opt-in)
 
 <p align="center"><img src="assets/workflows/learn.png" alt="Learn workflow: ask to learn, read the work, up to three lessons, optional Obsidian note" width="100%"></p>
@@ -214,6 +244,10 @@ To save lessons to Obsidian, set a vault path. The agent asks before it writes a
 learn:
   obsidianVaultPath: /path/to/your/vault   # or set OPENSPEC_OBSIDIAN_VAULT
 ```
+
+### Retro: improve the agents (opt-in)
+
+Run `/openspec-retro` once a week. It reads agent PRs from the last 7 days, measures them per agent, model and workflow, and finds feedback that recurs in 2 or more PRs and led to a fix. Then it opens one small PR with 3 rule edits or fewer to `AGENTS.md` or `openspec/config.yaml` `rules:`. Merging that PR is the human gate.
 
 The diagrams come from [`assets/workflows/workflows.html`](assets/workflows/workflows.html). Run `assets/workflows/render.sh` after you edit it.
 

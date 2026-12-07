@@ -34,6 +34,7 @@ const NATURAL_VERB_BY_WORKFLOW: Record<string, string> = {
   learn: 'learn',
   quick: 'quick',
   retro: 'retro',
+  review: 'review',
 };
 
 /**

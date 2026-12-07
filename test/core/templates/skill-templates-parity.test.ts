@@ -32,6 +32,8 @@ import {
   getOpsxQuickCommandTemplate,
   getRetroSkillTemplate,
   getOpsxRetroCommandTemplate,
+  getReviewSkillTemplate,
+  getOpsxReviewCommandTemplate,
   getOpsxUpdateCommandTemplate,
   getOpsxVerifyCommandTemplate,
   getSyncSpecsSkillTemplate,
@@ -95,6 +97,8 @@ const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
   getQuickSkillTemplate: '21e375da79c357447120b3a21617ac38416282a136fd350b1c7a003647d9a505',
   getOpsxQuickCommandTemplate: 'adc770c057cb01c382a1d134431947d2c866b1fbfee83418bd11ae53fee1822b',
   getRetroSkillTemplate: '22875d917f1db966de938c53fce857e31a83cc32ca1e784d1e72be22b07d157a',
+  getReviewSkillTemplate: 'e8ecfb84ebdd33a45592cf5cf4ecd484682daa43de709733d5eae554d8076b9b',
+  getOpsxReviewCommandTemplate: 'ddcb45581bdb8c9d330b91cbca8ba5b003e982141323299563c94621abb19083',
   getOpsxRetroCommandTemplate: '166c9298e948fa40cc93af7cd7083a248ed67fbbadceebb7737cafed607294c3',
   getOpsxUpdateCommandTemplate: '2fd741565374d8f26ca26c7428b6ed48e0ed9d0b4b32722b0a2629c7ef2b38b7',
 };
@@ -114,6 +118,7 @@ const EXPECTED_GENERATED_SKILL_CONTENT_HASHES: Record<string, string> = {
   'openspec-learn': 'f96e35abb114b13ee01ccc78ac20aa9887d204c91761137aeaa4461c14a12af8',
   'openspec-quick': '55fe212fe8b06944465aea96b8d6965378adfdb107186f83d77e177c6e4e316c',
   'openspec-retro': '48a5fcac9e8a98d44cef79ff1f69de0c47dcc0af3fa16e198b392d73b257da70',
+  'openspec-review': '4602fca5431dd7e72c5e934649f79712187e7e43268ae92504ae97586c3d4e7b',
   'openspec-update-change': 'b4d7b796575a79fb5790ef21075a9b8e107d55f6766f286729a14cd99c67ff9e',
 };
 
@@ -134,6 +139,7 @@ const GENERATED_SKILL_FACTORIES: Array<[string, () => SkillTemplate]> = [
   ['openspec-learn', getLearnSkillTemplate],
   ['openspec-quick', getQuickSkillTemplate],
   ['openspec-retro', getRetroSkillTemplate],
+  ['openspec-review', getReviewSkillTemplate],
   ['openspec-update-change', getUpdateChangeSkillTemplate],
 ];
 
@@ -235,6 +241,8 @@ describe('skill templates split parity', () => {
       getOpsxQuickCommandTemplate,
       getRetroSkillTemplate,
       getOpsxRetroCommandTemplate,
+      getReviewSkillTemplate,
+      getOpsxReviewCommandTemplate,
       getOpsxUpdateCommandTemplate,
     };
 
