@@ -1,345 +1,118 @@
-<p align="center">
-  <a href="https://github.com/Fission-AI/OpenSpec">
-    <picture>
-      <source srcset="assets/openspec_bg.png">
-      <img src="assets/openspec_bg.png" alt="OpenSpec logo">
-    </picture>
-  </a>
-</p>
+<p align="center"><img src="assets/openspec_bg.png" alt="OpenSpec logo" width="60%"></p>
 
-<p align="center">
-  <a href="https://github.com/Fission-AI/OpenSpec/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Fission-AI/OpenSpec/actions/workflows/ci.yml/badge.svg" /></a>
-  <a href="https://www.npmjs.com/package/@fission-ai/openspec"><img alt="npm version" src="https://img.shields.io/npm/v/@fission-ai/openspec?style=flat-square" /></a>
-  <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" /></a>
-  <a href="https://discord.gg/YctCnvvshC"><img alt="Discord" src="https://img.shields.io/discord/1411657095639601154?style=flat-square&logo=discord&logoColor=white&label=Discord&suffix=%20online" /></a>
-</p>
+# OpenSpec — delivery fork
 
-<details>
-<summary><strong>The most loved spec framework.</strong></summary>
+A fork of [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec). Upstream plans the work. This fork also **delivers** it: Jira ticket, branch, PR, independent review. Agents do it inside **Docker sandboxes**, so they never touch your machine.
 
-[![Stars](https://img.shields.io/github/stars/Fission-AI/OpenSpec?style=flat-square&label=Stars)](https://github.com/Fission-AI/OpenSpec/stargazers)
-[![Downloads](https://img.shields.io/npm/dm/@fission-ai/openspec?style=flat-square&label=Downloads/mo)](https://www.npmjs.com/package/@fission-ai/openspec)
-[![Contributors](https://img.shields.io/github/contributors/Fission-AI/OpenSpec?style=flat-square&label=Contributors)](https://github.com/Fission-AI/OpenSpec/graphs/contributors)
+For the upstream concepts (specs, changes, deltas, CLI), read the [upstream README](https://github.com/Fission-AI/OpenSpec#readme) and [`docs-lab/`](docs-lab/). Coming from 1.x? See [Upgrade to 2.0](docs-lab/help/upgrade-to-2.md).
 
-</details>
-<p></p>
-Our philosophy:
+## Why this fork
 
-```text
-→ fluid not rigid
-→ iterative not waterfall
-→ easy not complex
-→ built for brownfield not just greenfield
-→ scalable from personal projects to enterprises
+| Benefit | How |
+|---|---|
+| **Plan → PR in one flow** | `apply` creates the Jira ticket, the branch, the commits and the PR, and moves Jira to Review. |
+| **Safe by default** | `apply` and `review` stop unless `$SANDBOX_NAME` is set. Code, tests and pushes run in a private sandbox clone. The agent never reads `.env`. |
+| **Right size for the work** | `spec-driven` for features. `quick` for fixes: one `brief.md`, no questions, escalates when risky. |
+| **Review you can trust** | `review` runs in a fresh sandbox with another model. It reads only the intent. It proves each new test fails without the change and runs each scenario as a black box. |
+| **Traceable agents** | Each commit carries `Assisted-by: <agent>/<model>` and `Workflow:`. PRs get `agent:*` and `workflow:*` labels. |
+| **Agents that improve** | `retro` finds review feedback that recurs and proposes rule edits. `learn` turns finished work into up to 3 lessons, with an optional Obsidian note. |
+| **Plain language** | Every message, artifact and report uses ASD-STE100 Simplified Technical English. |
+| **No Node needed** | The CLI ships as one Bun binary for the sandbox. |
+
+## Dev flow
+
+```
+ HOST (your repo)                       SANDBOX  <repo>-<change>             SANDBOX  <repo>-review-<pr>
+ ────────────────────                   ─────────────────────────            ─────────────────────────
+ /openspec-explore      reads only
+        │
+ /openspec-propose  →  proposal · specs · design · tasks
+        │                     (quick:  brief.md)
+ YOU review the plan ◄─┐
+        │ ok    no ────┘
+        ▼
+ apply.sh <repo> <change> ───────────►  /openspec-apply-change
+                                         ├ base branch? + Jira assignee
+                                         ├ Jira ticket → In Progress
+                                         ├ git switch -c KEY-123-<change>
+                                         ├ code · tests · tasks.md ✓
+                                         └ commit → push → PR → Jira Review
+        ◄──── tasks.md synced on exit ───┘                │
+                                                     GitHub PR
+ review.sh <repo> <pr> [model] ─────────────────────────────────────────►  /openspec-review <pr>
+                                                                            ├ intent only (no design/notes)
+                                                                            ├ tests: PR vs base
+                                                                            ├ new tests must fail w/o change
+                                                                            ├ black-box run of each scenario
+        ◄─────────────────────────────────── verdict comment + label ──────┘  pass · needs-human · not-verified
+ YOU merge
+        │
+ /openspec-archive-change   specs updated, change archived
+ /openspec-learn            optional: lessons → Obsidian
+ done.sh <sandbox>          removes sandbox (refuses with unpushed commits)
+
+ weekly:  /openspec-retro  → one PR with ≤ 3 rule edits to AGENTS.md / config rules
 ```
 
-<p align="center">
-  Follow <a href="https://x.com/0xTab">@0xTab on X</a> for updates · Join the <a href="https://discord.gg/YctCnvvshC">OpenSpec Discord</a> for help and questions.
-</p>
+The sandbox scripts (`template.sh`, `apply.sh`, `review.sh`, `done.sh`) live in the project that uses this fork, for example `hyperflow/sandbox/`.
 
-<!-- TODO: Add GIF demo of /openspec-propose → /openspec-archive-change workflow -->
+## Workflows
 
-## See it in action
+| Workflow | Runs on | Use it for |
+|---|---|---|
+| `explore`, `propose`, `update` | host | Think, then write the plan. Writes only `openspec/`. |
+| `apply` (spec-driven) | sandbox | Features and behavior changes. Asks for base branch and assignee. |
+| `quick` | sandbox | Bug fixes and chores. No questions. Brief goes into the PR body, then the change dir is deleted. |
+| `review` | fresh sandbox | Independent PR review. Never pushes, approves or merges. |
+| `archive`, `sync` | host | Merge spec deltas into `openspec/specs/`. |
+| `learn` | host | Lessons from finished work. Writes a note only when you ask. |
+| `retro` | host | Weekly agent improvement from PR history. |
 
-```text
-You: /openspec-explore
-AI:  What would you like to explore?
-You: I want dark mode but I'm not sure how to do it cleanly.
-AI:  Let me look at your styling setup...
-     Cleanest path here: CSS variables + a small theme context,
-     with system-preference detection. No new dependencies. Scope it?
-You: Yes, let's do it.
+Enable the opt-in ones: `openspec config profile`, then `openspec update`.
 
-You: /openspec-propose add-dark-mode
-AI:  Created openspec/changes/add-dark-mode/
-     ✓ proposal.md — why we're doing this, what's changing
-     ✓ specs/       — requirements and scenarios
-     ✓ design.md    — technical approach
-     ✓ tasks.md     — implementation checklist
-     Ready for implementation!
+## Project config
 
-You: /openspec-apply-change
-AI:  Implementing tasks...
-     ✓ 1.1 Add theme context provider
-     ✓ 1.2 Create toggle component
-     ✓ 2.1 Add CSS variables
-     ✓ 2.2 Wire up localStorage
-     All tasks complete!
-
-You: /openspec-archive-change
-AI:  Archived to openspec/changes/archive/2025-01-23-add-dark-mode/
-     Specs updated. Ready for the next feature.
-```
-
-<details>
-<summary><strong>What do the specs actually look like?</strong></summary>
-
-Plain Markdown — requirements with concrete scenarios, no special syntax to learn. Here's what goes in the `specs/` folder created above:
-
-```markdown
-## ADDED Requirements
-
-### Requirement: Theme selection
-The app SHALL let users switch between light and dark themes,
-defaulting to the system preference.
-
-#### Scenario: User toggles dark mode
-- **WHEN** the user clicks the theme toggle
-- **THEN** the app switches to dark mode and persists the choice
-```
-
-Your AI writes these; you review the plan before any code is written.
-
-OpenSpec is built with OpenSpec — browse this repo's live [specs](openspec/specs) and in-flight [changes](openspec/changes) for real examples at scale.
-
-</details>
-
-<details>
-<summary><strong>OpenSpec Dashboard</strong></summary>
-
-<p align="center">
-  <img src="assets/openspec_dashboard.png" alt="OpenSpec dashboard preview" width="90%">
-</p>
-
-</details>
-
-## Why teams adopt OpenSpec
-
-Solo, OpenSpec keeps you and your AI honest on a single repo. On a team, the hard part moves: a feature spans the API server, the web app, and a shared library; requirements are owned by one team and consumed by others; planning starts before any code exists.
-
-**[Stores](https://openspec.dev/docs/stores)** are the answer — planning in a repo of its own. The same `openspec/` shape you already know (specs and changes), shared by `git push` like anything else. One source of truth your whole team and every coding agent can read, across every repo.
-
-- **Cross-repo features** — one change, one plan, even when the code lands in three repos.
-- **Shared requirements** — a platform team owns the specs; product teams reference them read-only, right where their coding agent can read them. No drifting wiki.
-- **Plan before code** — capture the plan in the store now; the code repos catch up later.
-
-> Stores are in **beta**. Start with the [Stores guide](https://openspec.dev/docs/stores).
-
-## Quick Start
-
-Install OpenSpec. On macOS or Linux, in your terminal:
-
-```bash
-curl -fsSL https://openspec.dev/cli/install.sh | sh
-```
-
-On Windows, in PowerShell:
-
-```powershell
-irm https://openspec.dev/cli/install.ps1 | iex
-```
-
-Prefer a package manager? `npm install -g @fission-ai/openspec@latest` (needs Node.js 22.20.0 or higher) or the official [Homebrew formula](https://formulae.brew.sh/formula/openspec), `brew install openspec`.
-
-Then navigate to your project directory and initialize:
-
-```bash
-cd your-project
-openspec init
-```
-
-> **Want your AI to do it?** Paste the [setup prompt](https://openspec.dev/docs/installation#install-with-your-ai-assistant) into your coding assistant — it installs the CLI, runs `openspec init`, and verifies the result.
-
-Now talk to your AI:
-
-- **Not sure what to build yet?** Start with `/openspec-explore`, a no-stakes thinking partner that reads your code, weighs options, and shapes a plan before any code gets written. ([Quickstart](https://openspec.dev/docs/quickstart))
-- **Already know what you want?** Go straight to `/openspec-propose <what-you-want-to-build>`.
-
-Both are in the default profile. If you want the expanded workflow (`openspec-new-change`, `openspec-continue-change`, `openspec-ff-change`, `openspec-verify-change`, `openspec-bulk-archive-change`, `openspec-onboard`), select it with `openspec config profile` and apply with `openspec update`.
-
-These are skills. Most tools invoke them as `/openspec-propose` and Codex as `$openspec-propose`, or you can ask for the work in plain words. `openspec init` prints the right form for the tools you picked — see [Supported Tools](https://openspec.dev/docs/supported-tools). Coming from 1.x and its `/opsx:*` commands? See [Upgrade to 2.0](https://openspec.dev/docs/upgrade-to-2).
-
-> [!NOTE]
-> Not sure if your tool is supported? [View the full list](https://openspec.dev/docs/supported-tools) – we support 30+ tools and growing.
->
-> Also works with npm, Homebrew, pnpm, yarn, bun, and Nix. [See installation options](https://openspec.dev/docs/installation).
-
-## This fork's workflows
-
-This fork adds delivery to OpenSpec: a Jira ticket, a branch, and a PR. Three workflows deliver work, chosen by its size: spec-driven, quick guided, and quick autonomous. Three opt-in workflows check and improve that work: review, learn, and retro.
-
-**Writing style.** Every workflow writes in a practical subset of [ASD-STE100](https://www.asd-ste100.org/) Simplified Technical English. This covers chat replies and artifacts. The rules: one idea per sentence, short sentences, active voice, one term per thing, and no hedging. Technical terms are allowed. Required formats such as SHALL/MUST and WHEN/THEN win. Quick mode applies the rules strictly. Final reports use fixed headers: `STATUS`, `RESULT`, `CHANGES`, `VERIFICATION`, `RISKS` and `ACTIONS FOR YOU`. The rules are in [`writing-style.ts`](src/core/templates/workflows/writing-style.ts).
-
-<p align="center"><img src="assets/workflows/choose.png" alt="Which workflow: spec-driven for features, quick guided or quick autonomous for small work" width="100%"></p>
-
-### One-time setup
-
-You need `git` and the `gh` CLI. For Jira, connect a **Jira MCP server** to your AI tool, or set `Jira: off`. Add these optional lines to `context` in `openspec/config.yaml`:
+Optional lines in `openspec/config.yaml` → `context`:
 
 ```yaml
 context: |
-  Jira project: ABC          # skip it and the agent lists your projects and asks once
-  Jira: off                  # no Jira; branch, commit, push and PR still run
-  Commit artifacts: yes      # skip it and openspec/ files are never committed
-  Default base: main         # quick mode: base branch for the PR
-  Quick max files: 10        # quick mode: more non-test files stops and escalates (default 10)
-  Agent name: atlas          # name in the Assisted-by trailer and the agent:* label
-  Review model: gpt-5.2      # review: model the reviewer session must use
-  Run: pnpm build && node bin/app.js   # review: how to build and start the program for black-box checks
-```
-
-`/openspec-quick`, `/openspec-review`, `/openspec-learn` and `/openspec-retro` are opt-in. Enable them with `openspec config profile`, then `openspec update`.
-
-### Agent stamp
-
-Every commit an agent makes ends with two trailers. Every PR gets two labels. Retro and review use them to tell which agent and which workflow made the work.
-
-```text
-Assisted-by: <agent-name>/<model>     # agent name from `Agent name:`, else the agent runtime
-Workflow: spec-driven | quick | retro | review   # review puts it in its PR comment
-```
-
-Labels: `agent:<agent-name>` and `workflow:<workflow>`. Worktrees go in `.worktrees/`. They get `.env.test`, never `.env` or other `.env*` files.
-
-### Full spec-driven workflow
-
-For features and behavior changes. Planning is the standard OpenSpec flow. Apply asks for the base branch and the Jira assignee, then creates the ticket, branch and PR. If other work is in your checkout, it uses a `git worktree`.
-
-<p align="center"><img src="assets/workflows/spec-driven.png" alt="Spec-driven workflow: propose, review the plan, apply, ticket and branch, implement, open the PR, archive" width="100%"></p>
-
-Defined in [`schemas/spec-driven/schema.yaml`](schemas/spec-driven/schema.yaml).
-
-### Quick mode — guided
-
-For bug fixes, small enhancements and chores. Quick escalates to spec-driven only for auth, migrations, broken contracts, or more than `Quick max files:` non-test files. One file, `brief.md`, replaces the four planning files. You review the brief once, then apply runs with no questions.
-
-<p align="center"><img src="assets/workflows/quick-guided.png" alt="Quick guided workflow: discuss, propose quick, write brief, review the brief, apply, ticket branch and code, open the PR, clean up" width="100%"></p>
-
-### Quick mode — autonomous
-
-The same quick workflow with no stops. Use it for well-described bugs, or for background runs with GitHub Copilot CLI:
-
-```bash
-copilot -p "Use openspec-quick: <problem>" --allow-all-tools
-```
-
-<p align="center"><img src="assets/workflows/quick-autonomous.png" alt="Quick autonomous workflow: describe the problem, find the root cause, write the brief, escalation check, ticket branch and code, open the PR, clean up, review the PR" width="100%"></p>
-
-Both quick workflows put the brief in the PR description, then delete the change directory. Quick changes are never committed or archived. Defined in [`schemas/quick/schema.yaml`](schemas/quick/schema.yaml).
-
-### Independent review (opt-in)
-
-Run it in a **new** session, after the implementer opens the PR. Give it a PR number, a PR URL, a branch, or a Jira key:
-
-```bash
-copilot --model <review-model> -p "Use openspec-review: <PR or Jira key>" --allow-all-tools
-```
-
-- **No implementer context.** The reviewer reads the intent only: the PR description, the Jira ticket, `proposal.md` or `brief.md`, and the spec deltas. It never reads `design.md`, `tasks.md` notes, commit bodies, or the implementer's session.
-- **Proof, not green tests.** New tests must fail when the non-test files go back to the base version. A test that still passes does not test the change. Each spec scenario then runs as a black box against the real program, with the `Run:` commands. Green tests alone never give PASS.
-- **Output.** One summary comment in STE with a PROOF table, inline comments only for findings that need a human (confidence 80 or more), and one label: `review:pass`, `review:needs-human`, or `review:not-verified`.
-- **Re-review.** Run it again after fixes. It reviews the whole PR and marks each earlier finding RESOLVED or OPEN.
-- **Model.** Set `Review model:`. The report warns when the reviewer uses the same model as the implementer.
-
-The reviewer never pushes, approves, or merges.
-
-### Learn from finished work (opt-in)
-
-<p align="center"><img src="assets/workflows/learn.png" alt="Learn workflow: ask to learn, read the work, up to three lessons, optional Obsidian note" width="100%"></p>
-
-To save lessons to Obsidian, set a vault path. The agent asks before it writes a note.
-
-```yaml
-# openspec/config.yaml
+  Jira project: ABC        # else the agent lists projects and asks once
+  Jira: off                # no Jira; branch, commit, push and PR still run
+  Agent name: atlas        # Assisted-by trailer and agent:* label
+  Commit artifacts: yes    # else openspec/ is never committed
+  Default base: main       # quick: PR base branch
+  Quick max files: 10      # quick: escalate above this many non-test files
+  Review model: gpt-5.2    # review: warn when the reviewer uses another model
+  Run: pnpm build && node bin/app.js   # review: build and start for black-box checks
 learn:
-  obsidianVaultPath: /path/to/your/vault   # or set OPENSPEC_OBSIDIAN_VAULT
+  obsidianVaultPath: /path/to/vault    # or OPENSPEC_OBSIDIAN_VAULT
 ```
 
-### Retro: improve the agents (opt-in)
-
-Run `/openspec-retro` once a week. It reads agent PRs from the last 7 days, measures them per agent, model and workflow, and finds feedback that recurs in 2 or more PRs and led to a fix. Then it opens one small PR with 3 rule edits or fewer to `AGENTS.md` or `openspec/config.yaml` `rules:`. Merging that PR is the human gate.
-
-The diagrams come from [`assets/workflows/workflows.html`](assets/workflows/workflows.html). Run `assets/workflows/render.sh` after you edit it.
-
-## Docs
-
-Full documentation lives at **[openspec.dev/docs](https://openspec.dev/docs)**.
-
-→ **[Quickstart](https://openspec.dev/docs/quickstart)**: your first change, start to finish<br>
-→ **[Set up your project](https://openspec.dev/docs/setup)**: what `openspec init` installs<br>
-→ **[CLI](https://openspec.dev/docs/cli)**: terminal reference<br>
-→ **[Supported Tools](https://openspec.dev/docs/supported-tools)**: tool integrations & install paths<br>
-→ **[Customize](https://openspec.dev/docs/customize)**: profiles, project config, and schemas<br>
-→ **[Stores](https://openspec.dev/docs/stores)**: plan in a separate repo, shared across your team (beta)<br>
-→ **[Community](https://openspec.dev/docs/community)**: custom schema examples and projects built with OpenSpec
-
-## Why OpenSpec?
-
-AI coding assistants are powerful but unpredictable when requirements live only in chat history. OpenSpec adds a lightweight spec layer so you agree on what to build before any code is written.
-
-- **Agree before you build** — human and AI align on specs before code gets written
-- **Stay organized** — each change gets its own folder with proposal, specs, design, and tasks
-- **Work fluidly** — update any artifact anytime, no rigid phase gates
-- **Use your tools** — works with 30+ AI assistants via skills
-
-### How we compare
-
-**vs. [Spec Kit](https://github.com/github/spec-kit)** (GitHub) — Thorough but heavyweight. Rigid phase gates, lots of Markdown, Python setup. OpenSpec is lighter and lets you iterate freely.
-
-**vs. [Kiro](https://kiro.dev)** (AWS) — Powerful but you're locked into their IDE and limited to Claude models. OpenSpec works with the tools you already use.
-
-**vs. nothing** — AI coding without specs means vague prompts and unpredictable results. OpenSpec brings predictability without the ceremony.
-
-## Updating OpenSpec
-
-**Upgrade the CLI**
-
-With the standalone install, run `openspec install`. If you installed with npm:
+## Build
 
 ```bash
-npm install -g @fission-ai/openspec@latest
+pnpm install && pnpm build                  # CLI in dist/, run with bin/openspec.js
+pnpm link --global                          # use this fork as `openspec` on the host
+bun scripts/binary/build.mjs linux-arm64    # one-file CLI for the sandbox → dist-bin/
 ```
 
-If you installed OpenSpec with Homebrew:
+### Change a workflow
+
+1. Edit the schema in `schemas/<name>/schema.yaml`, or the skill text in `src/core/templates/workflows/<name>.ts`.
+2. `pnpm build && pnpm generate:skills && pnpm regen:parity-hashes`
+3. `pnpm test`
+4. Install: copy `skills/<skill>` into `~/.agents/skills/`, or run `openspec update` in a project.
+5. Rebuild the sandbox template: `sandbox/template.sh`.
+
+### Pull upstream
 
 ```bash
-brew upgrade openspec
+git fetch https://github.com/Fission-AI/OpenSpec main && git merge FETCH_HEAD
+pnpm build && pnpm generate:skills && pnpm regen:parity-hashes && pnpm test
 ```
 
-**Refresh agent instructions**
-
-Run this once to refresh the skills installed on your machine. If your team keeps skills in Git, run it in each project that commits them.
-
-```bash
-openspec update
-```
-
-## Usage Notes
-
-**Model selection**: OpenSpec works best with high-reasoning models. We recommend Codex 5.5 and Opus 4.7 for both planning and implementation.
-
-**Context hygiene**: OpenSpec benefits from a clean context window. Clear your context before starting implementation and maintain good context hygiene throughout your session.
-
-## Contributing
-
-Every change starts as an issue. We discuss it there, and if we agree to pursue it, a maintainer implements the change or invites you to build it with us.
-
-→ **[CONTRIBUTING.md](CONTRIBUTING.md)**: the full process, from first issue to merged PR
-
-## Other
-
-<details>
-<summary><strong>Telemetry</strong></summary>
-
-OpenSpec collects anonymous usage stats.
-
-We collect only command names and version to understand usage patterns. No arguments, paths, content, or PII. Automatically disabled in CI.
-
-**Opt-out (any one is enough):**
-- `openspec config set telemetry.enabled false` (global config; unset means on)
-- `export OPENSPEC_TELEMETRY=0` or `export DO_NOT_TRACK=1` (env overrides config)
-
-</details>
-
-<details>
-<summary><strong>Maintainers & Advisors</strong></summary>
-
-See [MAINTAINERS.md](MAINTAINERS.md) for the list of core maintainers and advisors who help guide the project.
-
-</details>
-
-
+Conflicts are usually list unions: keep the fork workflows (`learn`, `quick`, `retro`, `review`) next to the upstream entries. For this file, keep the fork version: `git checkout --ours README.md`.
 
 ## License
 
-MIT
+MIT, as upstream. See [LICENSE](LICENSE).
