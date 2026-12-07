@@ -75,6 +75,20 @@ describe('one skill text for every workflow profile', () => {
     expect(skill?.template.instructions).toContain('Never merge the retro PR');
   });
 
+  it('installs the review workflow as both a skill and a command', () => {
+    const skill = getSkillTemplates(['review'])[0];
+    const command = getCommandContents(['review'])[0];
+    const text = skill?.template.instructions ?? '';
+    expect(skill?.dirName).toBe('openspec-review');
+    expect(command?.id).toBe('review');
+    expect(command?.body).toBe(text);
+    expect(text).toContain('Do not read design.md');
+    expect(text).toContain('A new test that passes without the change does not test the change');
+    expect(text).toContain('Green tests alone never give PASS');
+    expect(text).toContain('`Review model:` in openspec/config.yaml');
+    expect(text).toContain('Never push, commit, approve, request changes, or merge');
+  });
+
   it.each(WORKFLOW_LISTS)('returns only the listed skills for %s, each with the unfiltered text', (_label, workflows) => {
     const selected = getSkillTemplates(workflows);
 
