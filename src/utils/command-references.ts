@@ -65,6 +65,7 @@ const COMMAND_TO_SKILL_NAME: Record<string, string> = {
   'quick': 'openspec-quick',
   'retro': 'openspec-retro',
   'review': 'openspec-review',
+  'router': 'openspec',
 };
 
 /**

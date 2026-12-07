@@ -21,6 +21,8 @@ import {
   getQuickSkillTemplate,
   getRetroSkillTemplate,
   getReviewSkillTemplate,
+  getRouterSkillTemplate,
+  ROUTER_SKILL_NAME,
   getOpsxExploreCommandTemplate,
   getOpsxNewCommandTemplate,
   getOpsxContinueCommandTemplate,
@@ -41,6 +43,7 @@ import {
 } from '../templates/skill-templates.js';
 import type { CommandContent } from '../command-generation/index.js';
 import { withWritingStyle } from '../templates/workflows/writing-style.js';
+import { createHash } from 'node:crypto';
 import { OPENSPEC_CLI_ALLOWED_TOOLS } from './allowed-tools.js';
 
 /**
@@ -110,6 +113,7 @@ function rawSkillTemplates(): SkillTemplateEntry[] {
     { template: getQuickSkillTemplate(), dirName: 'openspec-quick', workflowId: 'quick' },
     { template: getRetroSkillTemplate(), dirName: 'openspec-retro', workflowId: 'retro' },
     { template: getReviewSkillTemplate(), dirName: 'openspec-review', workflowId: 'review' },
+    { template: getRouterSkillTemplate(), dirName: ROUTER_SKILL_NAME, workflowId: 'router' },
   ];
 }
 
@@ -187,8 +191,37 @@ metadata:
   author: ${template.metadata?.author || 'openspec'}
   version: "${template.metadata?.version || '1.0'}"
   generatedBy: "${generatedByVersion}"
----
+${template.metadata?.references ? `  references: "${template.metadata.references}"\n` : ''}---
 
 ${instructions}
 `;
+}
+
+/**
+ * Every file of one skill, by path inside the skill's folder: SKILL.md, and
+ * `references/<file>` for each reference the template carries.
+ *
+ * SKILL.md's frontmatter gets `metadata.references`: the first 12 hex digits
+ * of a SHA-256 over every reference file. Some checks, such as a tool's
+ * version status, compare SKILL.md alone, so this is how a release that
+ * changes only a reference still makes the skill look out of date.
+ */
+export function generateSkillFiles(
+  template: SkillTemplate,
+  generatedByVersion: string,
+  transformInstructions?: (instructions: string) => string
+): Map<string, string> {
+  const files = new Map<string, string>();
+  const references = Object.entries(template.references ?? {});
+  if (!references.length) {
+    return files.set('SKILL.md', generateSkillContent(template, generatedByVersion, transformInstructions));
+  }
+  const digest = createHash('sha256');
+  for (const [file, text] of references) {
+    const content = transformInstructions ? transformInstructions(text) : text;
+    files.set(`references/${file}`, content);
+    digest.update(`${file}\n${content}\n`);
+  }
+  const skill = { ...template, metadata: { ...template.metadata, references: digest.digest('hex').slice(0, 12) } };
+  return new Map([['SKILL.md', generateSkillContent(skill, generatedByVersion, transformInstructions)], ...files]);
 }

@@ -20,6 +20,10 @@ You did not write this change. Keep it that way:
 - Do not read design.md, the notes in tasks.md, commit message bodies, or any session log of the implementer. They contain the implementer's reasoning.
 - Do not trust the implementer's tests as proof. Use them only as a starting point.
 
+**Sandbox**
+
+Run \`echo "$SANDBOX_NAME"\` first. If it is empty, you are on the host: stop. Do not check out code or run tests. Tell the user to run \`sandbox/review.sh <repo-dir> <pr-number>\` from the hyperflow folder. Inside the sandbox, the worktrees below are allowed: they stay in the sandbox clone.
+
 **Steps**
 
 1. **Find the PR**

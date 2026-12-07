@@ -5,7 +5,7 @@ import {
   getCommandContents,
   getSkillTemplates,
 } from '../../../src/core/shared/skill-generation.js';
-import { ALL_WORKFLOWS } from '../../../src/core/profiles.js';
+import { ALL_WORKFLOWS, SKILL_WORKFLOWS } from '../../../src/core/profiles.js';
 import { WRITING_STYLE_GUIDANCE } from '../../../src/core/templates/workflows/writing-style.js';
 
 /**
@@ -25,7 +25,7 @@ describe('one skill text for every workflow profile', () => {
 
   it('covers all workflows without a filter', () => {
     expect([...unfiltered.values()].map((entry) => entry.workflowId).sort()).toEqual(
-      [...ALL_WORKFLOWS].sort()
+      [...SKILL_WORKFLOWS].sort()
     );
   });
 

@@ -23,3 +23,4 @@ export { getQuickSkillTemplate, getOpsxQuickCommandTemplate } from './workflows/
 export { getRetroSkillTemplate, getOpsxRetroCommandTemplate } from './workflows/retro.js';
 export { getReviewSkillTemplate, getOpsxReviewCommandTemplate } from './workflows/review.js';
 export { getFeedbackSkillTemplate } from './workflows/feedback.js';
+export { getRouterSkillTemplate, ROUTER_SKILL_NAME } from './workflows/router.js';
