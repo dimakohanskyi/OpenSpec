@@ -50,6 +50,12 @@ apply:
   instruction: |
     Write every message in STE, as the brief instruction defines.
 
+    SANDBOX — check this first, on every start and every resume.
+    Run `echo "$SANDBOX_NAME"`. If it is empty, you are on the host: stop.
+    Do not edit code, create a ticket, or create a branch. Tell the user to run
+    `sandbox/apply.sh <repo-dir> <change-name>` from the hyperflow folder.
+    The sandbox is a private clone of the repo, so never create a git worktree.
+
     START — before the first pending task. Do not ask the user any question in this
     workflow. Take every decision from config or from the defaults below.
     Skip START if brief.md already has `Base branch:` and you are on its task branch.
@@ -73,12 +79,10 @@ apply:
     3. Branch `<KEY-123>-<change-name>` (`<change-name>` if Jira is off):
        - On the base branch with no changes outside this change dir:
          `git switch -c <branch> <base-branch>`.
-       - Otherwise isolate the work in a worktree:
-         `git worktree add .worktrees/<branch> -b <branch> <base-branch>`.
-         Add `.worktrees/` to `.git/info/exclude` if it is not there.
-         Copy this change dir into the worktree. Do all further work inside it.
-       - Env files: never copy `.env` or other `.env*` files. If root `.env.test`
-         exists, copy it into the worktree as `.env`. A test that needs a missing
+       - Otherwise the checkout has other changes: stop and report
+         `STATUS: BLOCKED` with the changed files. Do not create a worktree.
+       - Env files: never read `.env` or other `.env*` files. Use `.env.test` if it
+         exists. A test that needs a missing
          secret is "Not verified" in the report, with the secret name as reason.
        Never stage or commit anything under openspec/. Quick changes are not
        committed or archived.
@@ -124,11 +128,10 @@ apply:
     3. Jira on only: move the ticket to the transition containing "Review"
        (none: leave it and write that under RISKS); comment the PR URL on it.
     4. Delete the change: after the PR exists and its body holds the brief, remove
-       this change directory (`rm -rf <change-dir>`). If a worktree was used, remove
-       the change directory in both the worktree and the original checkout. Delete
-       nothing else.
-    5. Print the final report. If a worktree was used, add an action to run
-       `git worktree remove <path>` after merge.
+       this change directory (`rm -rf <change-dir>`) in this checkout. The host
+       copy is removed when the user exits the sandbox. Delete nothing else.
+    5. Print the final report. Add an action: "After merge, run
+       `sandbox/done.sh <sandbox-name>` on the host." Use the value of `$SANDBOX_NAME`.
 
     Final report format (STE; use these headers exactly, omit none):
     ```

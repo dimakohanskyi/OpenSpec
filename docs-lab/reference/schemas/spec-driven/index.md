@@ -453,17 +453,23 @@ apply:
 The instruction sent to the agent when implementation starts (from [schema.yaml](https://github.com/Fission-AI/OpenSpec/blob/main/schemas/spec-driven/schema.yaml)):
 
 ````md
+SANDBOX — check this first, on every start and every resume.
+Run `echo "$SANDBOX_NAME"`. If it is empty, you are on the host: stop.
+Do not edit code, create a ticket, or create a branch. Tell the user to run
+`sandbox/apply.sh <repo-dir> <change-name>` from the hyperflow folder.
+The sandbox is a private clone of the repo, so never create a git worktree.
+
 START — before the first pending task (skip only if proposal.md has a
 user-confirmed `Base branch:` line, `Jira:` too unless Jira is off, and you are
 already on its task branch).
 Jira is ON unless openspec/config.yaml `context` has `Jira: off`. When off, skip
 every Jira step below (assignee question, ticket, transitions, comments), use
 `<change-name>` as the branch name and `<proposal title>` as the PR title, and
-leave the branch, worktree, commit, push and PR steps unchanged.
+leave the branch, commit, push and PR steps unchanged.
 When on, use the configured Jira MCP; never hardcode ids.
 0. Ask the user which existing branch to start from AND target the PR against:
    the default branch or a feature branch (for example, feature A for fixes).
-   Wait for their answer before creating a ticket, branch, or worktree; never
+   Wait for their answer before creating a ticket or a branch; never
    choose automatically. Verify the branch exists and record
    `Base branch: <base-branch>` in proposal.md. Reuse that confirmed choice on resume.
    If Jira is on, in the same question, ask who the Jira ticket should be assigned to; default
@@ -480,10 +486,11 @@ When on, use the configured Jira MCP; never hardcode ids.
 2. Checkout, branch `<KEY-123>-<change-name>` (`<change-name>` if Jira off):
    - On the confirmed base branch with no changes outside this change dir:
      `git switch -c <branch> <base-branch>` (uncommitted artifacts come along).
-   - Otherwise another piece of work lives here, so isolate it in a worktree:
-     `git worktree add ../<repo-dir>-<KEY-123> -b <branch> <base-branch>`,
-     copy this change dir and root `.env*` files into it, tell the user the path,
-     and do all further work inside it.
+   - Otherwise the checkout has other changes: stop and report
+     `STATUS: BLOCKED` with the changed files. Do not create a worktree.
+   - Env files: never read `.env` or other `.env*` files. Use `.env.test` if it
+     exists. A test that needs a missing secret is "Not verified" in the
+     report, with the secret name as reason.
    Only if openspec/config.yaml `context` has `Commit artifacts: yes`, commit the
    change dir: `docs(<KEY-123>): openspec <change-name>`. Otherwise (the default)
    never stage or commit anything under openspec/.
@@ -494,9 +501,39 @@ Pause if you hit blockers or need clarification.
 REVIEW — when every task is checked and the project's format/lint/tests pass:
 1. Commit the rest (excluding openspec/ unless `Commit artifacts: yes`),
    `git push -u origin HEAD`.
+   Make one commit per logical change. Use this message format:
+   ```
+   <type>(<KEY-123>): <imperative subject>
+
+   Problem: <what was broken or missing>
+   Cause: <what caused it, with file:line>
+   Fix: <what changed>
+   Verify: <test or command that proves it>
+
+   Refs: <KEY-123> <jira-url>
+   Assisted-by: <agent-name>/<model>
+   Workflow: spec-driven
+   ```
+   - type: feat, fix, refactor, test, docs, chore, ci, or perf.
+   - Scope: the Jira key. If Jira is off, use the code area (`feat(archive): ...`)
+     and omit the Refs line.
+   - Subject: imperative, 72 characters or fewer, no period.
+   - Breaking change: add `!` after the scope and a `BREAKING CHANGE: <what>` line.
+   - Body: take the lines from proposal.md Why and What Changes. Write them in STE:
+     one statement per line, 20 words or fewer, active voice, no hedging.
+     Keep code names, paths, and commands exactly as they are.
+     Wrap lines at 72 characters. Omit Cause when there is no defect.
+   - Assisted-by: `<agent-name>/<model>`. `<agent-name>` is `Agent name:` in
+     openspec/config.yaml `context`. If it is missing, use your agent runtime
+     (for example `copilot-cli`). `<model>` is your model id, for example
+     `claude-sonnet-4.5`. Write `unknown` for a part you cannot find.
+     Example: `Assisted-by: atlas/claude-sonnet-4.5`.
+     Never omit the Assisted-by and Workflow lines.
 2. Unless `gh pr view` finds one, `gh pr create --base <base-branch>` using the
-   confirmed `Base branch:` from proposal.md — title `<KEY-123>: <proposal title>` (just `<proposal title>` if Jira off),
-   body: proposal summary, Jira link (if on), change dir path. If an existing PR targets
+   confirmed `Base branch:` from proposal.md — title `<type>(<KEY-123>): <proposal title>` (the scope is the code area if Jira off),
+   body: proposal summary, Jira link (if on), change dir path.
+   Labels: `agent:<agent-name>` and `workflow:spec-driven`. Create a missing label
+   first with `gh label create <label> --force`. If an existing PR targets
    a different base, pause and ask the user before changing it.
 3. Jira on only: move the Jira ticket to the transition containing "Review" (none: list and ask);
    comment the PR URL on it.
@@ -505,7 +542,8 @@ REVIEW — when every task is checked and the project's format/lint/tests pass:
    imperative for actions, no hedging. Use these headers exactly:
    ```
    STATUS: DONE | PARTIAL | BLOCKED
-   CHANGE: <change-name>  JIRA: <KEY-123 + status, or off>  BRANCH: <branch or worktree path>
+   CHANGE: <change-name>  JIRA: <KEY-123 + status, or off>  BRANCH: <branch>
+   AGENT: <agent-name>/<model>  WORKFLOW: spec-driven
    PR: <url>
 
    RESULT
@@ -524,9 +562,8 @@ REVIEW — when every task is checked and the project's format/lint/tests pass:
    ACTIONS FOR YOU
    1. <imperative action>
    ```
-   If a worktree was used, add an action to run `git worktree remove <path>` after
-   the PR opens, from another directory and only after checking for uncommitted
-   changes; do not run it.
+   Add an action: "After merge, run `sandbox/done.sh <sandbox-name>` on the host."
+   Use the value of `$SANDBOX_NAME` as `<sandbox-name>`.
 ````
 
 ## schema.yaml

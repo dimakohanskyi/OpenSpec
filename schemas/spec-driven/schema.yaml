@@ -269,17 +269,23 @@ apply:
   requires: [tasks]
   tracks: tasks.md
   instruction: |
+    SANDBOX — check this first, on every start and every resume.
+    Run `echo "$SANDBOX_NAME"`. If it is empty, you are on the host: stop.
+    Do not edit code, create a ticket, or create a branch. Tell the user to run
+    `sandbox/apply.sh <repo-dir> <change-name>` from the hyperflow folder.
+    The sandbox is a private clone of the repo, so never create a git worktree.
+
     START — before the first pending task (skip only if proposal.md has a
     user-confirmed `Base branch:` line, `Jira:` too unless Jira is off, and you are
     already on its task branch).
     Jira is ON unless openspec/config.yaml `context` has `Jira: off`. When off, skip
     every Jira step below (assignee question, ticket, transitions, comments), use
     `<change-name>` as the branch name and `<proposal title>` as the PR title, and
-    leave the branch, worktree, commit, push and PR steps unchanged.
+    leave the branch, commit, push and PR steps unchanged.
     When on, use the configured Jira MCP; never hardcode ids.
     0. Ask the user which existing branch to start from AND target the PR against:
        the default branch or a feature branch (for example, feature A for fixes).
-       Wait for their answer before creating a ticket, branch, or worktree; never
+       Wait for their answer before creating a ticket or a branch; never
        choose automatically. Verify the branch exists and record
        `Base branch: <base-branch>` in proposal.md. Reuse that confirmed choice on resume.
        If Jira is on, in the same question, ask who the Jira ticket should be assigned to; default
@@ -296,14 +302,11 @@ apply:
     2. Checkout, branch `<KEY-123>-<change-name>` (`<change-name>` if Jira off):
        - On the confirmed base branch with no changes outside this change dir:
          `git switch -c <branch> <base-branch>` (uncommitted artifacts come along).
-       - Otherwise another piece of work lives here, so isolate it in a worktree:
-         `git worktree add .worktrees/<branch> -b <branch> <base-branch>`.
-         Add `.worktrees/` to `.git/info/exclude` if it is not there.
-         Copy this change dir into it, tell the user the path,
-         and do all further work inside it.
-       - Env files: never copy `.env` or other `.env*` files. If root `.env.test`
-         exists, copy it into the worktree as `.env`. A test that needs a missing
-         secret is "Not verified" in the report, with the secret name as reason.
+       - Otherwise the checkout has other changes: stop and report
+         `STATUS: BLOCKED` with the changed files. Do not create a worktree.
+       - Env files: never read `.env` or other `.env*` files. Use `.env.test` if it
+         exists. A test that needs a missing secret is "Not verified" in the
+         report, with the secret name as reason.
        Only if openspec/config.yaml `context` has `Commit artifacts: yes`, commit the
        change dir: `docs(<KEY-123>): openspec <change-name>`. Otherwise (the default)
        never stage or commit anything under openspec/.
@@ -355,7 +358,7 @@ apply:
        imperative for actions, no hedging. Use these headers exactly:
        ```
        STATUS: DONE | PARTIAL | BLOCKED
-       CHANGE: <change-name>  JIRA: <KEY-123 + status, or off>  BRANCH: <branch or worktree path>
+       CHANGE: <change-name>  JIRA: <KEY-123 + status, or off>  BRANCH: <branch>
        AGENT: <agent-name>/<model>  WORKFLOW: spec-driven
        PR: <url>
 
@@ -375,6 +378,5 @@ apply:
        ACTIONS FOR YOU
        1. <imperative action>
        ```
-       If a worktree was used, add an action to run `git worktree remove <path>` after
-       the PR opens, from another directory and only after checking for uncommitted
-       changes; do not run it.
+       Add an action: "After merge, run `sandbox/done.sh <sandbox-name>` on the host."
+       Use the value of `$SANDBOX_NAME` as `<sandbox-name>`.

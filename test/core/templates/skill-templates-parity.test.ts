@@ -99,8 +99,8 @@ const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
   getQuickSkillTemplate: 'f55b14be451e2f5d10d0fdd28206eafeee0409e921913e863161df38373e32a2',
   getOpsxQuickCommandTemplate: '621f055bba969cc68225faadcd0920fabf163f568275e5d05640cb733e4d7e4c',
   getRetroSkillTemplate: '22875d917f1db966de938c53fce857e31a83cc32ca1e784d1e72be22b07d157a',
-  getReviewSkillTemplate: 'e8ecfb84ebdd33a45592cf5cf4ecd484682daa43de709733d5eae554d8076b9b',
-  getOpsxReviewCommandTemplate: 'ddcb45581bdb8c9d330b91cbca8ba5b003e982141323299563c94621abb19083',
+  getReviewSkillTemplate: '23446374822c7e6d6ccadb20977029b2a10512bd04e3cd99a222bc4adcf295de',
+  getOpsxReviewCommandTemplate: 'dc3da9e927e53bfeb777828cab0765650d617693a1b95d7ce2da5d3a41ef3d83',
   getOpsxRetroCommandTemplate: '166c9298e948fa40cc93af7cd7083a248ed67fbbadceebb7737cafed607294c3',
   getOpsxUpdateCommandTemplate: '85a81a6999b96ace97aa2c2b3b6ef8bcfef173bce332c4381c0fa27252e57729',
 };
@@ -120,7 +120,7 @@ const EXPECTED_GENERATED_SKILL_CONTENT_HASHES: Record<string, string> = {
   'openspec-learn': 'f96e35abb114b13ee01ccc78ac20aa9887d204c91761137aeaa4461c14a12af8',
   'openspec-quick': 'ad3c3bb315012a3e04443d275ba37ce6c60b78c25a02af611c71356bb256aa33',
   'openspec-retro': '48a5fcac9e8a98d44cef79ff1f69de0c47dcc0af3fa16e198b392d73b257da70',
-  'openspec-review': '4602fca5431dd7e72c5e934649f79712187e7e43268ae92504ae97586c3d4e7b',
+  'openspec-review': '3621d12facaadb89da4fe555b123af4ba81701885e215083adefb0c36460b1e8',
   'openspec-update-change': 'c66081067a39a92e71937464baa0482b3af5186bf1cc52e1ace60acda7c1bb2a',
   'openspec': '13cf3a96227bf3f5bf2011acbeb4a2dc45e35e3baacac81f68eaf666ba78531e',
 };
