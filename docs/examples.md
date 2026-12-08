@@ -1,6 +1,6 @@
 # Examples & Recipes
 
-Real changes, start to finish. Each recipe shows the commands you'd type and what you'd see back, so you can match your situation to a pattern and copy it. These use the default **core** commands (`propose`, `explore`, `apply`, `update`, `sync`, `archive`); where the expanded set helps, it's noted.
+Real changes, start to finish. Each recipe shows the commands you'd type and what you'd see back, so you can match your situation to a pattern and copy it. These use the default **core** commands (`propose`, `explore`, `apply`, `update`); where the expanded set helps, it's noted.
 
 A reminder before you start: slash commands like `/opsx:propose` go in your **AI assistant's chat**, and `openspec` commands go in your **terminal**. If that's new, read [How Commands Work](how-commands-work.md) first. In the transcripts below, `You:` and `AI:` are the chat, and lines starting with `$` are the terminal.
 
@@ -10,20 +10,19 @@ A reminder before you start: slash commands like `/opsx:propose` go in your **AI
 
 **When to use it:** you know what you want, and it's a contained piece of work. This is the most common recipe.
 
-The whole thing is three commands. Propose, build, archive.
+The whole thing is two commands. Propose, build.
 
 ```text
 You: /opsx:propose add-logout-button
 
 AI:  Created openspec/changes/add-logout-button/
-     ✓ proposal.md — why and what
-     ✓ specs/      — the new requirement and its scenarios
+     ✓ proposal.md — why, what, and the scenarios
      ✓ design.md   — technical approach
      ✓ tasks.md    — implementation checklist
      Ready for implementation. Run /opsx:apply.
 ```
 
-Now read the plan. Open the proposal and the delta spec. This is the moment OpenSpec is built for: catching a wrong assumption while it's still one paragraph, not 400 lines of code. Edit any artifact directly if something's off, then continue.
+Now read the plan. Open the proposal and its scenarios. This is the moment OpenSpec is built for: catching a wrong assumption while it's still one paragraph, not 400 lines of code. Edit any artifact directly if something's off, then continue.
 
 ```text
 You: /opsx:apply
@@ -34,15 +33,7 @@ AI:  Working through tasks...
      ✓ 1.3 Add confirmation dialog
      All tasks complete!
 
-You: /opsx:archive
-
-AI:  Archiving add-logout-button...
-     ✓ Merged specs into openspec/specs/auth/spec.md
-     ✓ Moved to openspec/changes/archive/2026-06-22-add-logout-button/
-     Done. Ready for the next change.
-```
-
-That's it. The logout behavior is now part of your specs, and the change is filed away with its full context.
+That's it. The scenarios in the proposal say what "done" looks like, and the change folder keeps the full context next to the code.
 
 ## Recipe 2: A bug fix
 
@@ -55,12 +46,12 @@ You: /opsx:propose fix-login-redirect-loop
 
 AI:  Created openspec/changes/fix-login-redirect-loop/
      The proposal captures the current broken behavior and the
-     intended behavior. The delta spec MODIFIES the redirect
-     requirement so it's now precise and testable.
+     intended behavior. The proposal's scenarios describe the
+     redirect so it's now precise and testable.
      Ready for implementation.
 ```
 
-Because the fix lands as a `MODIFIED` requirement with a fresh scenario, the next person (or the next AI session) sees not just that you fixed it, but what "correct" means. Then `/opsx:apply` and `/opsx:archive` as usual.
+Because the fix lands with a fresh scenario in the proposal, the next person (or the next AI session) sees not just that you fixed it, but what "correct" means. Then `/opsx:apply` as usual.
 
 Tip: for a fix, a good scenario is the regression test in prose. "GIVEN a logged-out user, WHEN they submit valid credentials, THEN they land on the dashboard and are not redirected again." Write that, and the implementation has a clear target.
 
@@ -110,10 +101,6 @@ You: /opsx:apply
 
 AI:  Implemented the fix. All tasks complete.
 
-You: /opsx:archive
-
-AI:  ✓ Archived fix-login-redirect.
-
 You: Back to dark mode.
 
 You: /opsx:apply add-dark-mode
@@ -123,13 +110,11 @@ AI:  Resuming add-dark-mode. Picking up at task 2.3: Update Header...
 
 Naming the change in `/opsx:apply add-dark-mode` is how you point the AI at a specific change when more than one is active. Because tasks track completion in `tasks.md`, the AI knows exactly where you stopped.
 
-When several changes are done at once, the expanded `/opsx:bulk-archive` files them together and resolves spec conflicts by checking what's actually implemented. See [Workflows](workflows.md#parallel-changes).
-
 ## Recipe 5: A refactor with no behavior change
 
 **When to use it:** you're restructuring code, and externally visible behavior should stay identical.
 
-This is the interesting case, because a pure refactor has *nothing to add to your specs*. The behavior contract doesn't change; only the implementation does. So the work lives in the design and tasks, and the spec delta is empty or absent.
+This is the interesting case, because a pure refactor has *nothing to add to your specs*. The behavior contract doesn't change; only the implementation does. So the work lives in the design and tasks.
 
 ```text
 You: /opsx:propose refactor-payment-module
@@ -140,22 +125,7 @@ AI:  Created the change. The proposal states the goal (split the
      Ready for implementation.
 ```
 
-Declare the empty delta explicitly by setting `skip_specs: true` in the change's `.openspec.yaml`:
-
-```yaml
-schema: spec-driven
-skip_specs: true
-```
-
-Without the marker, `openspec validate` rejects a change with zero deltas (so a forgotten specs phase still gets caught); with it, validation passes and `openspec status` shows the specs stage as explicitly skipped rather than pending. If the refactor turns out to change behavior after all, remove `skip_specs` from `.openspec.yaml` and write the delta specs — validate treats the marker plus spec files as a conflict, so the stale marker can't linger silently.
-
-Archiving a marked change needs no extra flags (there are no deltas to merge). Independently, the `--skip-specs` flag tells the terminal command to skip the spec step explicitly:
-
-```bash
-$ openspec archive refactor-payment-module --skip-specs
-```
-
-The same flag is handy for tooling, CI, and docs-only changes. The principle: specs describe behavior, so if behavior didn't change, the spec shouldn't either. See [Concepts](concepts.md#what-a-spec-is-and-is-not).
+The principle: scenarios describe behavior, so if behavior didn't change, the proposal needs no new scenarios. See [Concepts](concepts.md#what-a-spec-is-and-is-not).
 
 ## Recipe 6: Step-by-step control (expanded commands)
 
@@ -200,7 +170,7 @@ AI:  Welcome to OpenSpec! I'll walk you through a complete change
      improvement we can make together...
 ```
 
-`/opsx:onboard` finds a real (small) improvement, creates a change for it, implements it, and archives it, narrating every step. It takes 15 to 30 minutes and leaves you with a real change you can keep or discard. It's the gentlest way to learn. See [Commands](commands.md#opsxonboard).
+`/opsx:onboard` finds a real (small) improvement, creates a change for it, and implements it, narrating every step. It takes 15 to 30 minutes and leaves you with a real change you can keep or discard. It's the gentlest way to learn. See [Commands](commands.md#opsxonboard).
 
 ## Checking your work from the terminal
 

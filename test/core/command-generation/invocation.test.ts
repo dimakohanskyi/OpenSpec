@@ -44,7 +44,7 @@ const sampleContent: CommandContent = {
   description: 'Implement tasks',
   category: 'Workflow',
   tags: ['openspec'],
-  body: 'Run /opsx:archive when done. See /opsx:continue for the next artifact.',
+  body: 'Run /opsx:verify when done. See /opsx:continue for the next artifact.',
 };
 
 describe('command-generation/invocation', () => {
@@ -136,7 +136,7 @@ describe('command-generation/invocation', () => {
       for (const toolId of ['cursor', 'github-copilot', 'devin', 'opencode', 'qwen']) {
         const adapter = CommandAdapterRegistry.get(toolId)!;
         const { fileContent } = generateCommand(sampleContent, adapter);
-        expect(fileContent, toolId).toContain('/opsx-archive');
+        expect(fileContent, toolId).toContain('/opsx-verify');
         expect(fileContent, toolId).toContain('/opsx-continue');
         expect(fileContent, toolId).not.toContain('/opsx:');
       }
@@ -144,10 +144,10 @@ describe('command-generation/invocation', () => {
 
     it("writes Amazon Q's prompt-library form, not a slash command", () => {
       // .amazonq/prompts/opsx-<id>.md is a prompt, invoked with @ — a body
-      // telling the user to type /opsx-archive names nothing Amazon Q registers.
+      // telling the user to type /opsx-verify names nothing Amazon Q registers.
       const adapter = CommandAdapterRegistry.get('amazon-q')!;
       const { fileContent } = generateCommand(sampleContent, adapter);
-      expect(fileContent).toContain('@opsx-archive');
+      expect(fileContent).toContain('@opsx-verify');
       expect(fileContent).toContain('@opsx-continue');
       expect(fileContent).not.toContain('/opsx-');
       expect(fileContent).not.toContain('/opsx:');
@@ -157,8 +157,8 @@ describe('command-generation/invocation', () => {
       for (const toolId of NAMESPACED_TOOLS) {
         const adapter = CommandAdapterRegistry.get(toolId)!;
         const { fileContent } = generateCommand(sampleContent, adapter);
-        expect(fileContent, toolId).toContain('/opsx:archive');
-        expect(fileContent, toolId).not.toContain('/opsx-archive');
+        expect(fileContent, toolId).toContain('/opsx:verify');
+        expect(fileContent, toolId).not.toContain('/opsx-verify');
       }
     });
 
@@ -175,7 +175,7 @@ describe('command-generation/invocation', () => {
       // generateCommand happens to be identical (the rewrite is idempotent).
       for (const toolId of ['bob', 'oh-my-pi', 'opencode', 'pi', 'qwen', 'cursor', 'devin']) {
         const adapter = CommandAdapterRegistry.get(toolId)!;
-        expect(adapter.formatFile(sampleContent), toolId).toContain('/opsx:archive');
+        expect(adapter.formatFile(sampleContent), toolId).toContain('/opsx:verify');
       }
     });
   });

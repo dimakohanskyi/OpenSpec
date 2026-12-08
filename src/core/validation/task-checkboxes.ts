@@ -89,8 +89,8 @@ const COMMENT_CLOSE = '-->';
  *
  * Progress counts checkboxes and nothing else, so a tasks file written as a
  * bare list is worse than an empty one: `openspec list` prints "No tasks",
- * `openspec status` treats the change as having no work left, and
- * `openspec archive` has no incomplete task to warn about. The file looks
+ * and
+ * `openspec status` treats the change as having no work left. The file looks
  * finished to the tool and unfinished to the reader.
  *
  * Reported only when the change's *whole* tracked set has zero checkboxes.
@@ -103,7 +103,7 @@ const COMMENT_CLOSE = '-->';
  * skipped. Every one of those
  * exclusions can only *silence* a warning, never drop a real task — that is the
  * opposite trade from the task parser, where fence awareness would hide work
- * that `archive` must still refuse, and it is why the parser stays literal
+ * that must still count, and it is why the parser stays literal
  * while this scan does not.
  */
 export function findMissingTaskCheckboxIssues(
@@ -121,8 +121,8 @@ export function findMissingTaskCheckboxIssues(
       line,
       message:
         'This change counts as 0 tasks: no line in its tracked task files is a checkbox, ' +
-        'so "openspec list" and "openspec status" report no work and "openspec archive" ' +
-        'has nothing to flag as incomplete. Write each task as "- [ ] 1.1 Description".',
+        'so "openspec list" and "openspec status" report no work. ' +
+        'Write each task as "- [ ] 1.1 Description".',
     });
   }
 

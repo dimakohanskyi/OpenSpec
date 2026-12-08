@@ -44,7 +44,6 @@ describe('top-level show command', () => {
       expect(stderr).toContain('Nothing to show.');
       expect(stderr).toContain('openspec show <item>');
       expect(stderr).toContain('openspec change show');
-      expect(stderr).toContain('openspec spec show');
     } finally {
       process.chdir(originalCwd);
       process.env = originalEnv;
@@ -58,7 +57,6 @@ describe('top-level show command', () => {
       const output = execFileSync('node', [openspecBin, 'show', 'demo', '--json'], { encoding: 'utf-8' });
       const json = JSON.parse(output);
       expect(json.id).toBe('demo');
-      expect(Array.isArray(json.deltas)).toBe(true);
     } finally {
       process.chdir(originalCwd);
     }
@@ -75,24 +73,13 @@ describe('top-level show command', () => {
     expect(res.stderr).not.toContain('not applicable');
   });
 
-  it('still warns when --no-scenarios is explicitly passed for a change', () => {
-    const res = spawnSync(
-      'node',
-      [openspecBin, 'show', 'demo', '--json', '--no-scenarios'],
-      { encoding: 'utf-8', cwd: testDir }
-    );
-    expect(res.status).toBe(0);
-    expect(res.stderr).toContain('Ignoring flags not applicable to change: scenarios');
-  });
-
-  it('auto-detects spec id and supports spec-only flags', () => {
+  it('auto-detects spec id', () => {
     const originalCwd = process.cwd();
     try {
       process.chdir(testDir);
-      const output = execFileSync('node', [openspecBin, 'show', 'auth', '--json', '--requirements'], { encoding: 'utf-8' });
+      const output = execFileSync('node', [openspecBin, 'show', 'auth', '--json'], { encoding: 'utf-8' });
       const json = JSON.parse(output);
       expect(json.id).toBe('auth');
-      expect(Array.isArray(json.requirements)).toBe(true);
     } finally {
       process.chdir(originalCwd);
     }

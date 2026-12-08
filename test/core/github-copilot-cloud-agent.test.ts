@@ -183,8 +183,7 @@ describe('GitHub Copilot Cloud Agent', () => {
       expect(content).toContain('openspec new change <name>');
       expect(content).toContain('openspec status --change <name> --json');
       expect(content).toContain('openspec instructions [artifact] --change <name> --json');
-      expect(content).toContain('openspec archive <change> --json [--yes]');
-      expect(content).toContain('use `--yes` only after confirming all tasks are complete');
+      expect(content).not.toContain('openspec archive');
       expect(content).toContain('run `openspec --version`');
       expect(content).not.toContain('pre-installed in the development environment');
       expect(content).not.toContain('Create the change directory under');
@@ -327,8 +326,18 @@ describe('GitHub Copilot Cloud Agent', () => {
           'You are a specialized agent for managing OpenSpec workflows. You have access to the `openspec` CLI through shell commands, pre-installed in the development environment via `copilot-setup-steps.yml`.'
         )
         .replace(
-          '| `openspec archive <change> --json [--yes]` | Archive a completed change; use `--yes` only after confirming all tasks are complete |',
-          '| `openspec archive <change>` | Archive a completed change |'
+          'validating artifacts, and checking status."',
+          'validating artifacts, checking status, and archiving completed work."'
+        )
+        .replace(
+          '| `openspec schemas [--json]` | List available workflow schemas |\n',
+          '| `openspec schemas [--json]` | List available workflow schemas |\n' +
+            '| `openspec archive <change> --json [--yes]` | Archive a completed change; use `--yes` only after confirming all tasks are complete |\n'
+        )
+        .replace(
+          '- Check `openspec status` before starting work to understand the current state\n',
+          '- Check `openspec status` before starting work to understand the current state\n' +
+            '- When archiving, ensure all tasks are completed and validated first\n'
         );
       await fs.mkdir(path.dirname(agentPath), { recursive: true });
       await fs.writeFile(agentPath, previousAgent);

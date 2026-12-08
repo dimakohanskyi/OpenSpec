@@ -27,7 +27,7 @@ describe('ChangeCommand.show/validate', () => {
     await fs.rm(tempRoot, { recursive: true, force: true });
   });
 
-  it('show --json prints JSON including deltas', async () => {
+  it('show --json prints the change id and title', async () => {
     const logs: string[] = [];
     const origLog = console.log;
     try {
@@ -37,10 +37,9 @@ describe('ChangeCommand.show/validate', () => {
 
       await cmd.show(changeName, { json: true });
 
-      const output = logs.join('\n');
-      const parsed = JSON.parse(output);
-      expect(parsed).toHaveProperty('deltas');
-      expect(Array.isArray(parsed.deltas)).toBe(true);
+      const parsed = JSON.parse(logs.join('\n'));
+      expect(parsed).toHaveProperty('id', changeName);
+      expect(parsed).not.toHaveProperty('deltas');
     } finally {
       console.log = origLog;
     }
@@ -62,30 +61,6 @@ describe('ChangeCommand.show/validate', () => {
     } finally {
       console.error = origErr;
       process.exitCode = 0;
-    }
-  });
-
-  it('show --json --requirements-only returns minimal object with deltas (deprecated alias)', async () => {
-    const logs: string[] = [];
-    const origLog = console.log;
-    try {
-      console.log = (msg?: any, ...args: any[]) => {
-        logs.push([msg, ...args].filter(Boolean).join(' '));
-      };
-
-      await cmd.show(changeName, { json: true, requirementsOnly: true });
-
-      const output = logs.join('\n');
-      const parsed = JSON.parse(output);
-      expect(parsed).toHaveProperty('deltas');
-      expect(Array.isArray(parsed.deltas)).toBe(true);
-      if (parsed.deltas.length > 0) {
-        expect(parsed.deltas[0]).toHaveProperty('spec');
-        expect(parsed.deltas[0]).toHaveProperty('operation');
-        expect(parsed.deltas[0]).toHaveProperty('description');
-      }
-    } finally {
-      console.log = origLog;
     }
   });
 

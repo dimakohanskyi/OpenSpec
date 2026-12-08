@@ -55,9 +55,6 @@ const COMMAND_TO_SKILL_NAME: Record<string, string> = {
   'apply': 'openspec-apply-change',
   'update': 'openspec-update-change',
   'ff': 'openspec-ff-change',
-  'sync': 'openspec-sync-specs',
-  'archive': 'openspec-archive-change',
-  'bulk-archive': 'openspec-bulk-archive-change',
   'verify': 'openspec-verify-change',
   'onboard': 'openspec-onboard',
   'propose': 'openspec-propose',
@@ -149,7 +146,7 @@ export function transformToSharedSkillReferences(text: string): string {
  *
  * @example
  * transformToSkillReferences('/opsx:apply') // returns '/openspec-apply-change'
- * transformToSkillReferences('Use /opsx:archive next') // returns 'Use /openspec-archive-change next'
+ * transformToSkillReferences('Use /opsx:verify next') // returns 'Use /openspec-verify-change next'
  */
 export function transformToSkillReferences(text: string): string {
   return replaceCommandsWithSkillReferences(text, '/');

@@ -12,13 +12,11 @@ import { cliProjectRoot, runCLI } from '../helpers/run-cli.js';
 
 const CORE_SKILLS = [
   'openspec-apply-change',
-  'openspec-archive-change',
   'openspec-explore',
   'openspec-propose',
-  'openspec-sync-specs',
   'openspec-update-change',
 ];
-const CORE_WORKFLOWS = ['propose', 'explore', 'apply', 'update', 'sync', 'archive'];
+const CORE_WORKFLOWS = ['propose', 'explore', 'apply', 'update'];
 
 describe("a project's skills, installed through the skills package", { timeout: 60_000 }, () => {
   let box: string;
@@ -228,15 +226,6 @@ describe("a project's skills, installed through the skills package", { timeout: 
     expect(existsSync(skillFile('openspec-propose'))).toBe(false);
     expect(readFileSync(path.join(custom, 'SKILL.md'), 'utf8')).toBe('team guidance');
     expect(readFileSync(lockPath(), 'utf8')).toBe(lock);
-  });
-
-  it('states the sync safeguards for an agent that has to merge specs itself', () => {
-    for (const name of ['openspec-archive-change', 'openspec-bulk-archive-change']) {
-      const text = published(name);
-      expect(text).toContain('When you merge inline because the sync skill is not installed, keep its safeguards.');
-      expect(text).toContain('retire_capabilities: true');
-      expect(text).toContain('openspec validate --specs');
-    }
   });
 
   it('leaves only openspec/ when the project moves to the global skills', async () => {

@@ -15,7 +15,7 @@ Use this when the user asks where things stand or what to do next. Look before y
 
 - \`openspec list --json\` lists the changes in progress.
 - \`openspec status --change "<name>" --json\` shows which parts of a change's plan exist and what comes next. \`openspec status --all --json\` does this for every change.
-- \`openspec show "<name>"\` prints a change or a spec.
+- \`openspec show "<name>"\` prints a change.
 - If the user names a store, add \`--store <id>\` to each of these. \`openspec store list --json\` lists the stores.
 
 Say where things stand in a sentence or two, name the next step and the skill that does it, and offer to do it. Do not start it until they say so.
@@ -27,16 +27,14 @@ Use this when the user asks how OpenSpec works or how to set it up. Check an ans
 
 ## Where things live
 
-- \`openspec/specs/<capability>/spec.md\`: how the system behaves today, as requirements with scenarios.
-- \`openspec/changes/<name>/\`: one planned change. Usually \`proposal.md\`, \`specs/\` (the spec updates), \`design.md\` (optional), and \`tasks.md\`.
-- \`openspec/changes/archive/\`: finished changes.
+- \`openspec/changes/<name>/\`: one planned change. Usually \`proposal.md\` (with its scenarios), \`design.md\` (optional), and \`tasks.md\`.
 - \`openspec/config.yaml\`: the project's schema, \`context\` lines every agent reads, and per-artifact \`rules\`.
 
 ## Checking things
 
-- What is in progress: \`openspec list\`. The specs: \`openspec list --specs\`.
+- What is in progress: \`openspec list\`.
 - Where one change stands: \`openspec status --change "<name>"\`.
-- Read a change or a spec: \`openspec show "<name>"\`.
+- Read a change: \`openspec show "<name>"\`.
 - Check the files are well formed: \`openspec validate "<name>"\`, or \`openspec validate --all\`.
 - A dashboard of everything: \`openspec view\`.
 
@@ -52,13 +50,13 @@ Use this when the user asks how OpenSpec works or how to set it up. Check an ans
 
 Configure \`lifecycle\` in the project's \`openspec/config.yaml\`, or in the selected store's config. Define each action under \`actions\` with \`instructions\` and an optional \`title\` and \`description\`. Under \`triggers\`, add \`on\`, \`action\` (the action ID), and \`mode\`.
 
-Choose \`on\` based on when the user wants the action to run. Use \`change.create.before\` or \`change.create.completed\` for creation, \`change.apply.before\` or \`change.apply.completed\` for implementation, and \`change.archive.before\` or \`change.archive.completed\` for archiving. Create completes before the first planning artifact. Use \`auto\` to run the action automatically or \`suggest\` to ask first.
+Choose \`on\` based on when the user wants the action to run. Use \`change.create.before\` or \`change.create.completed\` for creation, and \`change.apply.before\` or \`change.apply.completed\` for implementation. Create completes before the first planning artifact. Use \`auto\` to run the action automatically or \`suggest\` to ask first.
 
 Preserve existing actions and triggers. Confirm the proposed configuration with the user before editing. Validate it with \`openspec lifecycle actions\`, adding \`--store <id>\` for a selected store.
 
 ## Stores
 
-A store is a separate OpenSpec repository registered on this machine, for specs that live outside the code. \`openspec store --help\` lists its commands. Most commands accept \`--store <id>\` to work in a store instead of this project.
+A store is a separate OpenSpec repository registered on this machine, for changes that live outside the code. \`openspec store --help\` lists its commands. Most commands accept \`--store <id>\` to work in a store instead of this project.
 
 ## Something is wrong
 
@@ -70,15 +68,14 @@ export function getRouterSkillTemplate(): SkillTemplate {
   return {
     name: ROUTER_SKILL_NAME,
     description: 'The starting point for anything OpenSpec. Use when the user asks for OpenSpec work without naming a skill, is unsure how to do something in OpenSpec, asks where a change stands or what to do next, or asks for several OpenSpec steps at once. Also use when the user says "openspec" and no more specific OpenSpec skill fits.',
-    instructions: `OpenSpec helps people and coding agents agree on what software should do, and keeps that agreement true as the code changes. Each change is planned as an update to the specs, reviewed before code is written, and merged into them once it is built.
+    instructions: `OpenSpec helps people and coding agents agree on what software should do, and keeps that agreement true as the code changes. Each change is planned in a proposal, reviewed before code is written, and then built.
 
 You are the starting point for anything OpenSpec in this project. Work out what the user needs, then do one of three things: answer their question, hand the request to the skill that does it, or run several skills in order.
 
 **How OpenSpec fits together**
 
-- \`openspec/specs/\` says how the system behaves today.
-- \`openspec/changes/<name>/\` holds one planned change: its proposal, spec updates, design and tasks.
-- A change usually goes: explore (optional), propose, apply, verify (optional), archive. Archiving updates the specs and moves the change to \`openspec/changes/archive/\`.
+- \`openspec/changes/<name>/\` holds one planned change: its proposal (with scenarios), design and tasks.
+- A change usually goes: explore (optional), propose, apply, verify (optional).
 
 **When the user is unsure**
 
@@ -93,16 +90,13 @@ When the user asks for work, find the row that matches, then use that skill and 
 | The user wants to | Use |
 |---|---|
 | think an idea or problem through before deciding what to build | \`/opsx:explore\` |
-| describe what to build and get the whole plan: proposal, specs, design, tasks | \`/opsx:propose\` |
+| describe what to build and get the whole plan: proposal, design, tasks | \`/opsx:propose\` |
 | start a change and write its plan one artifact at a time | \`/opsx:new\` |
 | write the next artifact of a change | \`/opsx:continue\` |
 | write every remaining artifact of a change at once | \`/opsx:ff\` |
 | revise the plan of an existing change | \`/opsx:update\` |
 | implement the tasks of a change | \`/opsx:apply\` |
-| check the code against a change before archiving it | \`/opsx:verify\` |
-| update the main specs from a change and keep the change open | \`/opsx:sync\` |
-| finish a change and archive it | \`/opsx:archive\` |
-| archive several finished changes at once | \`/opsx:bulk-archive\` |
+| check the code against a change | \`/opsx:verify\` |
 | take a guided first run through OpenSpec | \`/opsx:onboard\` |
 
 - If the request could mean more than one row, ask which, naming the choices.
@@ -110,7 +104,7 @@ When the user asks for work, find the row that matches, then use that skill and 
 
 **Several steps at once**
 
-For requests with several steps, such as "implement this change, then archive it", run them in order, one skill at a time. Follow each skill's instructions and finish it before starting the next. Stop if a skill needs user input or is unavailable, and explain what remains. If you know a later skill is unavailable, mention it before starting.
+For requests with several steps, such as "implement this change, then verify it", run them in order, one skill at a time. Follow each skill's instructions and finish it before starting the next. Stop if a skill needs user input or is unavailable, and explain what remains. If you know a later skill is unavailable, mention it before starting.
 
 **If this project does not use OpenSpec**
 

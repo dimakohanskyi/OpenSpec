@@ -2,7 +2,7 @@
  * Shared OpenSpec root resolution for normal commands.
  *
  * Normal commands (`new change`, `status`, `instructions`, `list`, `show`,
- * `validate`, `archive`) resolve one OpenSpec root through this module:
+ * `validate`) resolve one OpenSpec root through this module:
  *
  * - `--store <id>` selects a registered store's root.
  * - Without `--store`, the nearest ancestor containing `openspec/` wins.
@@ -64,7 +64,6 @@ export interface ResolvedOpenSpecRoot {
   path: string;
   changesDir: string;
   specsDir: string;
-  archiveDir: string;
   defaultSchema: 'spec-driven';
   source: OpenSpecRootSource;
   storeId?: string;
@@ -125,7 +124,6 @@ function makeRoot(
     path: rootPath,
     changesDir: path.join(rootPath, 'openspec', 'changes'),
     specsDir: path.join(rootPath, 'openspec', 'specs'),
-    archiveDir: path.join(rootPath, 'openspec', 'changes', 'archive'),
     defaultSchema: 'spec-driven',
     source,
     ...(storeId ? { storeId } : {}),

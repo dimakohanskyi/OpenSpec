@@ -147,33 +147,14 @@ describe('capstone persona journeys (6.1)', () => {
         { cwd: codeRepo, env }
       );
       expect(artifactStatus.exitCode).toBe(0);
-      const target =
-        artifact.id === 'specs'
-          ? path.join(changeDir, 'specs', 'api', 'spec.md')
-          : path.join(changeDir, `${artifact.id}.md`);
+      const target = path.join(changeDir, `${artifact.id}.md`);
       fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(
-        target,
-        artifact.id === 'specs'
-          ? '## ADDED Requirements\n\n### Requirement: Rate limits\nThe API SHALL rate-limit.\n\n#### Scenario: Limit hit\n- **WHEN** the limit is exceeded\n- **THEN** requests are rejected\n'
-          : `# ${artifact.id}\n\nDone.\n`
-      );
+      fs.writeFileSync(target, `# ${artifact.id}\n\nDone.\n`);
     }
 
     // Everything written landed inside the store's change dir.
     const writtenArtifacts = fs.readdirSync(changeDir).sort();
-    expect(writtenArtifacts).toEqual(['.openspec.yaml', 'design.md', 'proposal.md', 'specs', 'tasks.md']);
-
-    // Archive completes the lifecycle, still without --store.
-    const archived = await runCLI(
-      ['archive', 'add-rate-limits', '--yes', '--skip-specs', '--json'],
-      { cwd: codeRepo, env }
-    );
-    expect(archived.exitCode).toBe(0);
-    expect(fs.existsSync(changeDir)).toBe(false);
-    const archiveDir = path.join(storeRoot, 'openspec', 'changes', 'archive');
-    const archivedNames = fs.readdirSync(archiveDir);
-    expect(archivedNames.some((name) => name.endsWith('add-rate-limits'))).toBe(true);
+    expect(writtenArtifacts).toEqual(['.openspec.yaml', 'design.md', 'proposal.md', 'tasks.md']);
 
     // The code repo never grew planning state.
     expect(fs.readdirSync(path.join(codeRepo, 'openspec'))).toEqual(['config.yaml']);

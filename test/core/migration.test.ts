@@ -114,7 +114,7 @@ describe('migration', () => {
 
   it('migrates the workflows of a commands-only install, without a delivery', async () => {
     await writeManagedCommand(projectDir, 'explore');
-    await writeManagedCommand(projectDir, 'archive');
+    await writeManagedCommand(projectDir, 'verify');
 
     migrateIfNeeded(projectDir, [ensureClaudeTool()]);
 
@@ -122,7 +122,7 @@ describe('migration', () => {
     expect(config.profile).toBe('custom');
     // 2.0 installs skills only: no delivery is inferred.
     expect(config.delivery).toBeUndefined();
-    expect(config.workflows).toEqual(['explore', 'archive']);
+    expect(config.workflows).toEqual(['explore', 'verify']);
   });
 
   it('migrates the workflows of skills and commands together, without a delivery', async () => {

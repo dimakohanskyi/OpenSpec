@@ -30,9 +30,6 @@ export const WORKFLOW_TO_SKILL_DIR: Record<WorkflowId, string> = {
   'apply': 'openspec-apply-change',
   'update': 'openspec-update-change',
   'ff': 'openspec-ff-change',
-  'sync': 'openspec-sync-specs',
-  'archive': 'openspec-archive-change',
-  'bulk-archive': 'openspec-bulk-archive-change',
   'verify': 'openspec-verify-change',
   'onboard': 'openspec-onboard',
   'propose': 'openspec-propose',
@@ -42,6 +39,9 @@ export const WORKFLOW_TO_SKILL_DIR: Record<WorkflowId, string> = {
   'review': 'openspec-review',
   'router': 'openspec',
 };
+
+/** Skill folders of removed workflows. They are never wanted, so one on disk is drift. */
+const RETIRED_SKILL_DIRS = ['openspec-sync-specs', 'openspec-archive-change', 'openspec-bulk-archive-change'];
 
 /** The skills a set of workflows should have installed, which always includes the router. */
 function toKnownWorkflows(workflows: readonly string[]): WorkflowId[] {
@@ -140,6 +140,10 @@ export function hasToolProfileOrDeliveryDrift(
     const dirName = WORKFLOW_TO_SKILL_DIR[workflow];
     const skillDir = path.join(skillsDir, dirName);
     if (!view.exists(path.join(skillDir, 'SKILL.md'))) continue;
+    return true;
+  }
+
+  if (RETIRED_SKILL_DIRS.some((dirName) => view.exists(path.join(skillsDir, dirName, 'SKILL.md')))) {
     return true;
   }
 

@@ -4,7 +4,7 @@
 
 OpenSpec normally lives inside one repo: an `openspec/` folder next to the code it plans. A store moves that folder into a repository of its own, and several code repos can share it.
 
-After a one-time setup on each machine, commands like `status`, `new change`, and `archive` can work in the store from any directory.
+After a one-time setup on each machine, commands like `status`, `new change`, and `list` can work in the store from any directory.
 
 ```
          team-plans  (a store: OpenSpec in its own repo)
@@ -268,7 +268,7 @@ To take a repo from repo-local to store-only:
 
 ## Work in the store
 
-The workflows don't change, for you or for your agent. Propose, apply, and archive run the way they always do. The only difference is where the artifacts get created, and [the section above](#where-artifacts-get-created-when-using-stores) covers that.
+The workflows don't change, for you or for your agent. Propose and apply run the way they always do. The only difference is where the artifacts get created, and [the section above](#where-artifacts-get-created-when-using-stores) covers that.
 
 Create a change from inside a store-only repo and it lands in the store:
 

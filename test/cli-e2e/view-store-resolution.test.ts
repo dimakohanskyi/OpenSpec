@@ -90,10 +90,6 @@ beforeAll(async () => {
   await fs.mkdir(specDir, { recursive: true });
   await fs.writeFile(path.join(specDir, 'spec.md'), SPEC);
 
-  const archiveDir = path.join(storeRoot, 'openspec', 'changes', 'archive', '2026-08-27-store-history');
-  await fs.mkdir(archiveDir, { recursive: true });
-  await fs.writeFile(path.join(archiveDir, 'tasks.md'), '- [x] Shipped\n');
-
   const schemaDir = path.join(storeRoot, 'openspec', 'schemas', SCHEMA_NAME);
   await fs.mkdir(path.join(schemaDir, 'templates'), { recursive: true });
   await fs.writeFile(path.join(schemaDir, 'schema.yaml'), STORE_SCHEMA);
@@ -115,12 +111,6 @@ beforeAll(async () => {
       path.join(changeDir, 'execution', 'tasks.md'),
       '- [x] Audit billing\n- [ ] Implement billing change\n'
     );
-    if (changeName === 'billing-refactor') {
-      await fs.writeFile(
-        path.join(changeDir, '.openspec.yaml'),
-        `schema: ${SCHEMA_NAME}\nskip_specs: true\n`
-      );
-    }
     // billing-update deliberately inherits the store's schema from config.yaml.
   }
 
@@ -148,7 +138,6 @@ describe('openspec view root resolution', () => {
       const result = await runCLI(['view', ...storeArgs], options);
 
       expect(result.exitCode, result.stderr).toBe(0);
-      expect(result.stdout).toContain('1 specs, 1 requirements');
       expect(result.stdout).toContain('billing');
       expect(result.stdout).toContain('Active Changes: 2 in progress');
       expect(result.stdout).toContain('Task Progress: 2/4 (50% complete)');
@@ -157,7 +146,6 @@ describe('openspec view root resolution', () => {
       const lines = result.stdout.split(/\r?\n/);
 
       for (const changeName of ['billing-update', 'billing-refactor']) {
-        const skipped = changeName === 'billing-refactor';
         const statusResult = await runCLI(
           ['status', '--change', changeName, '--json', ...storeArgs],
           options
@@ -167,41 +155,22 @@ describe('openspec view root resolution', () => {
         expect(status.schemaName).toBe(SCHEMA_NAME);
         expect(status.artifacts).toMatchObject([
           { id: 'proposal', status: 'done' },
-          { id: 'specs', status: skipped ? 'skipped' : 'ready' },
-          { id: 'design', status: skipped ? 'ready' : 'blocked' },
+          { id: 'specs', status: 'ready' },
+          { id: 'design', status: 'blocked' },
           { id: 'tasks', status: 'done' },
         ]);
 
         const changeLine = lines.findIndex((line) => line.includes(`◉ ${changeName}`));
         expect(changeLine).toBeGreaterThanOrEqual(0);
         expect.soft(lines[changeLine + 1]).toBe(
-          `    └─ [${SCHEMA_NAME}] proposal✓ ${skipped ? 'specs (skipped) design→' : 'specs→ design'} tasks✓`
+          `    └─ [${SCHEMA_NAME}] proposal✓ specs→ design tasks✓`
         );
       }
     },
     TIMEOUT_MS
   );
 
-  it.each([{ flags: [] }, { flags: ['--store', STORE_ID] }])(
-    'lists archive entries from the selected store with flags $flags',
-    async ({ flags }) => {
-      const result = await runCLI(['list', '--archived', '--json', ...flags], {
-        cwd: pointerProject,
-        env,
-        timeoutMs: TIMEOUT_MS,
-      });
-
-      expect(result.exitCode, result.stderr).toBe(0);
-      const output = JSON.parse(result.stdout);
-      expect(output.changes).toEqual([
-        expect.objectContaining({ name: '2026-08-27-store-history', archived: true, totalTasks: 1 }),
-      ]);
-      expect(realpathSync.native(output.root.path)).toBe(realpathSync.native(storeRoot));
-    },
-    TIMEOUT_MS
-  );
-
-  it('browses archives when the selected store was registered through a directory alias', async () => {
+  it('views the selected store when it was registered through a directory alias', async () => {
     const aliasRoot = path.join(base, 'store-alias');
     await fs.symlink(storeRoot, aliasRoot, process.platform === 'win32' ? 'junction' : 'dir');
     const aliasEnv = {
@@ -214,22 +183,11 @@ describe('openspec view root resolution', () => {
     });
     expect(registered.exitCode, registered.stderr).toBe(0);
 
-    const listed = await runCLI(['list', '--archived', '--json', '--store', STORE_ID], {
-      cwd: base, env: aliasEnv, timeoutMs: TIMEOUT_MS,
-    });
-    expect(listed.exitCode, listed.stderr).toBe(0);
-    const output = JSON.parse(listed.stdout);
-    expect(realpathSync.native(output.root.path)).toBe(realpathSync.native(storeRoot));
-    expect(output.changes).toEqual([
-      expect.objectContaining({ name: '2026-08-27-store-history', archived: true, totalTasks: 1 }),
-    ]);
-
     const viewed = await runCLI(['view', '--store', STORE_ID], {
       cwd: base, env: aliasEnv, timeoutMs: TIMEOUT_MS,
     });
     expect(viewed.exitCode, viewed.stderr).toBe(0);
     expect(viewed.stdout).toContain('Active Changes: 2 in progress');
-    expect(viewed.stdout).not.toContain('2026-08-27-store-history');
   }, TIMEOUT_MS);
 
   it(

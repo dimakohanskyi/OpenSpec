@@ -7,7 +7,7 @@ compatibility: Requires openspec CLI.
 metadata:
   author: openspec
   version: "1.0"
-  references: "eac6a9f83d3b"
+  references: "5f231e202d6f"
 ---
 
 **Writing style:** Use ASD-STE100 Simplified Technical English (STE) when you talk to the user and when you write artifacts. Follow these rules most of the time; break one only when precision needs it:
@@ -19,15 +19,14 @@ metadata:
 - Technical terms, code names, paths, and commands are allowed. Write them exactly.
 - Required artifact formats win over these rules: keep template headings, SHALL/MUST requirements, WHEN/THEN scenarios, and checkbox formats as the schema defines them.
 
-OpenSpec helps people and coding agents agree on what software should do, and keeps that agreement true as the code changes. Each change is planned as an update to the specs, reviewed before code is written, and merged into them once it is built.
+OpenSpec helps people and coding agents agree on what software should do, and keeps that agreement true as the code changes. Each change is planned in a proposal, reviewed before code is written, and then built.
 
 You are the starting point for anything OpenSpec in this project. Work out what the user needs, then do one of three things: answer their question, hand the request to the skill that does it, or run several skills in order.
 
 **How OpenSpec fits together**
 
-- `openspec/specs/` says how the system behaves today.
-- `openspec/changes/<name>/` holds one planned change: its proposal, spec updates, design and tasks.
-- A change usually goes: explore (optional), propose, apply, verify (optional), archive. Archiving updates the specs and moves the change to `openspec/changes/archive/`.
+- `openspec/changes/<name>/` holds one planned change: its proposal (with scenarios), design and tasks.
+- A change usually goes: explore (optional), propose, apply, verify (optional).
 
 **When the user is unsure**
 
@@ -42,16 +41,13 @@ When the user asks for work, find the row that matches, then use that skill and 
 | The user wants to | Use |
 |---|---|
 | think an idea or problem through before deciding what to build | `openspec-explore` |
-| describe what to build and get the whole plan: proposal, specs, design, tasks | `openspec-propose` |
+| describe what to build and get the whole plan: proposal, design, tasks | `openspec-propose` |
 | start a change and write its plan one artifact at a time | `openspec-new-change` |
 | write the next artifact of a change | `openspec-continue-change` |
 | write every remaining artifact of a change at once | `openspec-ff-change` |
 | revise the plan of an existing change | `openspec-update-change` |
 | implement the tasks of a change | `openspec-apply-change` |
-| check the code against a change before archiving it | `openspec-verify-change` |
-| update the main specs from a change and keep the change open | `openspec-sync-specs` |
-| finish a change and archive it | `openspec-archive-change` |
-| archive several finished changes at once | `openspec-bulk-archive-change` |
+| check the code against a change | `openspec-verify-change` |
 | take a guided first run through OpenSpec | `openspec-onboard` |
 
 - If the request could mean more than one row, ask which, naming the choices.
@@ -59,7 +55,7 @@ When the user asks for work, find the row that matches, then use that skill and 
 
 **Several steps at once**
 
-For requests with several steps, such as "implement this change, then archive it", run them in order, one skill at a time. Follow each skill's instructions and finish it before starting the next. Stop if a skill needs user input or is unavailable, and explain what remains. If you know a later skill is unavailable, mention it before starting.
+For requests with several steps, such as "implement this change, then verify it", run them in order, one skill at a time. Follow each skill's instructions and finish it before starting the next. Stop if a skill needs user input or is unavailable, and explain what remains. If you know a later skill is unavailable, mention it before starting.
 
 **If this project does not use OpenSpec**
 

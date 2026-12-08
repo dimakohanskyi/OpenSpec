@@ -15,7 +15,7 @@ import { WRITING_STYLE_GUIDANCE } from '../../../src/core/templates/workflows/wr
  * returned.
  */
 const WORKFLOW_LISTS: Array<[string, readonly string[]]> = [
-  ['the core set', ['propose', 'explore', 'apply', 'update', 'sync', 'archive']],
+  ['the core set', ['propose', 'explore', 'apply', 'update']],
   ['all workflows', ALL_WORKFLOWS],
   ['a small custom set', ['explore', 'update']],
 ];

@@ -14,12 +14,12 @@ const bodies: Array<[string, string]> = [
 ];
 
 describe('verify-change templates', () => {
-  it('finds spec and design artifacts by output path, not by hardcoded artifact id', () => {
+  it('finds scenario and design artifacts by output path, not by hardcoded artifact id', () => {
     for (const [label, body] of bodies) {
       expect(body, label).not.toContain('`contextFiles.specs`');
       expect(body, label).not.toContain('`contextFiles.design`');
       expect(body, label).toContain('`artifactPaths.<id>.outputPath`');
-      expect(body, label).toContain('under `specs/`');
+      expect(body, label).toContain('## Scenarios');
       expect(body, label).toContain('`contextFiles.<id>`');
       expect(body, label).toContain('is or ends in `design.md`');
     }
@@ -64,7 +64,7 @@ describe('verify-change templates', () => {
 
   it('requires usable evidence rather than just existing artifact paths', () => {
     for (const [label, body] of bodies) {
-      expect(body, label).toContain('cannot be read or contain no usable requirements, scenarios, or design decisions');
+      expect(body, label).toContain('cannot be read or contain no usable scenarios or design decisions');
       expect(body, label).toContain('Continue checks supported by the remaining evidence');
       expect(body, label).toContain('a partially checked input set is not a fully verified check');
       expect(body, label).toContain('If implementation changes cannot be identified, mark **Code Pattern Consistency** as not verified');
@@ -74,22 +74,20 @@ describe('verify-change templates', () => {
   it('does not mistake apply readiness for verification or execute apply instructions', () => {
     for (const [label, body] of bodies) {
       expect(body, label).toContain('Treat apply `state` and `instruction` as context, not a verification verdict');
-      expect(body, label).toContain('Do not implement tasks or archive the change during verification');
+      expect(body, label).toContain('Do not implement tasks during verification');
     }
   });
 
-  it('preserves optional artifacts and the existing archive workflow', () => {
+  it('preserves optional artifacts', () => {
     for (const [label, body] of bodies) {
       expect(body, label).toContain('Verification is advisory');
-      expect(body, label).toContain('`skip_specs: true`');
       expect(body, label).toContain('schemas without task tracking');
       expect(body, label).toContain('Do not require or invent optional or intentionally omitted artifacts');
-      expect(body, label).toContain('Mark checks the schema does not define, or artifacts the status reports as intentionally skipped, as **Not applicable**');
-      expect(body, label).toContain('Exclude them from skipped-check counts and the archive-readiness assessment');
+      expect(body, label).toContain('Mark checks the schema does not define as **Not applicable**');
+      expect(body, label).toContain('Exclude them from skipped-check counts and the readiness assessment');
       expect(body, label).toContain('If `taskTrackingConfigured` is false, report **Task Completion** as not applicable');
       expect(body, label).toContain('If `taskTrackingConfigured` is true and `tasks` is empty, mark **Task Completion** as not verified');
-      expect(body, label).toContain('`Not verified` describes a limit of this report, not a new archive prerequisite');
-      expect(body, label).toContain('Archive retains its own checks and user-confirmation behavior');
+      expect(body, label).toContain('`Not verified` describes a limit of this report, not a new prerequisite');
     }
   });
 
@@ -112,14 +110,14 @@ describe('verify-change templates', () => {
   it('maps missing supporting artifacts to every check they prevent', () => {
     for (const [label, body] of bodies) {
       expect(body, label).toContain(
-        'mark **Spec Coverage**, **Requirement Implementation Mapping**, and **Scenario Coverage** as not verified'
+        'mark **Scenario Implementation Mapping** and **Scenario Coverage** as not verified'
       );
       expect(body, label).toContain('mark **Design Adherence** as not verified');
       expect(body, label).toContain('**Code Pattern Consistency** still runs');
     }
   });
 
-  it('never reports a skipped check as passing or archive-ready', () => {
+  it('never reports a skipped check as passing or ready', () => {
     for (const [label, body] of bodies) {
       expect(body, label).toContain('`Not verified (<reason>)` for every skipped check');
       expect(body, label).toContain('Never score a skipped check as passing');

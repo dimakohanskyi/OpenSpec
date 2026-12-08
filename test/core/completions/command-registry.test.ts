@@ -165,7 +165,6 @@ describe('command completion registry', () => {
 
     walk(program, '');
     expect(seen.sort()).toEqual([
-      'archive',
       'context',
       'doctor',
       'instructions',
@@ -225,7 +224,6 @@ describe('command completion registry', () => {
       'list',
       'show',
       'validate',
-      'archive',
       'status',
       'instructions',
       'schemas',

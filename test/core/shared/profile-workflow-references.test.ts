@@ -30,11 +30,4 @@ describe('workflow handoffs with custom profiles', () => {
   it('keeps the core profile as the default workflow set', () => {
     expect([...getProfileWorkflows('core')].sort()).toEqual([...CORE_WORKFLOWS].sort());
   });
-
-  // Archiving merges delta specs into main specs, which is the sync workflow's
-  // job. Selecting archive in a custom profile pulls sync in with it.
-  it('injects sync for a custom profile that selects archive', () => {
-    expect(getProfileWorkflows('custom', ['archive'])).toContain('sync');
-    expect(getProfileWorkflows('custom', ['bulk-archive'])).toContain('sync');
-  });
 });

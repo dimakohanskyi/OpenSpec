@@ -35,20 +35,13 @@ describe('artifact-graph workflow integration', () => {
   });
 
   describe('spec-driven workflow', () => {
-    it('preserves existing flat or nested capability organization in its instructions (#1459)', () => {
+    it('asks for acceptance scenarios in the proposal instructions', () => {
       const schema = resolveSchema('spec-driven');
       const proposal = schema.artifacts.find(artifact => artifact.id === 'proposal');
-      const specs = schema.artifacts.find(artifact => artifact.id === 'specs');
 
-      expect(proposal?.instruction).toContain('`user-auth` or `identity/user-auth`');
-      expect(proposal?.instruction).toContain('follow the project\'s existing spec organization');
-      expect(specs?.instruction).toContain(
-        '`<capability-path>` is the spec directory relative to `specs/`'
-      );
-      expect(specs?.instruction).toContain(
-        'do not add a new domain level when the project uses a flat layout'
-      );
-      expect(specs?.instruction).toContain('Do not move or rename the capability');
+      expect(schema.artifacts.map(artifact => artifact.id)).toEqual(['proposal', 'design', 'tasks']);
+      expect(proposal?.instruction).toContain('**Scenarios**');
+      expect(proposal?.instruction).toContain('### Scenario: <name>');
     });
 
     it('should progress through complete workflow', () => {
@@ -58,7 +51,7 @@ describe('artifact-graph workflow integration', () => {
 
       // Verify schema structure
       expect(graph.getName()).toBe('spec-driven');
-      expect(graph.getAllArtifacts()).toHaveLength(4);
+      expect(graph.getAllArtifacts()).toHaveLength(3);
 
       // 2. Initial state - nothing complete, only proposal is ready
       let completed = detectCompleted(graph, tempDir);
@@ -66,42 +59,30 @@ describe('artifact-graph workflow integration', () => {
       expect(graph.getNextArtifacts(completed)).toEqual(['proposal']);
       expect(graph.isComplete(completed)).toBe(false);
       expect(normalizeBlocked(graph.getBlocked(completed))).toEqual({
-        specs: ['proposal'],
         design: ['proposal'],
-        tasks: ['design', 'specs'],
+        tasks: ['design'],
       });
 
-      // 3. Create proposal.md - now specs and design become ready
+      // 3. Create proposal.md - now design becomes ready
       fs.writeFileSync(path.join(tempDir, 'proposal.md'), '# Proposal\n\nInitial proposal content.');
       completed = detectCompleted(graph, tempDir);
       expect(completed).toEqual(new Set(['proposal']));
-      expect(graph.getNextArtifacts(completed).sort()).toEqual(['design', 'specs']);
+      expect(graph.getNextArtifacts(completed)).toEqual(['design']);
       expect(normalizeBlocked(graph.getBlocked(completed))).toEqual({
-        tasks: ['design', 'specs'],
+        tasks: ['design'],
       });
 
-      // 4. Create design.md - specs still needed for tasks
+      // 4. Create design.md - tasks becomes ready
       fs.writeFileSync(path.join(tempDir, 'design.md'), '# Design\n\nTechnical design content.');
       completed = detectCompleted(graph, tempDir);
       expect(completed).toEqual(new Set(['proposal', 'design']));
-      expect(graph.getNextArtifacts(completed)).toEqual(['specs']);
-      expect(graph.getBlocked(completed)).toEqual({
-        tasks: ['specs'],
-      });
-
-      // 5. Create specs directory with a spec file - tasks becomes ready
-      const specsDir = path.join(tempDir, 'specs');
-      fs.mkdirSync(specsDir, { recursive: true });
-      fs.writeFileSync(path.join(specsDir, 'feature-auth.md'), '# Auth Spec\n\nAuthentication specification.');
-      completed = detectCompleted(graph, tempDir);
-      expect(completed).toEqual(new Set(['proposal', 'design', 'specs']));
       expect(graph.getNextArtifacts(completed)).toEqual(['tasks']);
       expect(graph.getBlocked(completed)).toEqual({});
 
-      // 6. Create tasks.md - workflow complete
+      // 5. Create tasks.md - workflow complete
       fs.writeFileSync(path.join(tempDir, 'tasks.md'), '# Tasks\n\n- [ ] Implement feature');
       completed = detectCompleted(graph, tempDir);
-      expect(completed).toEqual(new Set(['proposal', 'design', 'specs', 'tasks']));
+      expect(completed).toEqual(new Set(['proposal', 'design', 'tasks']));
       expect(graph.getNextArtifacts(completed)).toEqual([]);
       expect(graph.isComplete(completed)).toBe(true);
       expect(graph.getBlocked(completed)).toEqual({});
@@ -117,46 +98,26 @@ describe('artifact-graph workflow integration', () => {
       let completed = detectCompleted(graph, tempDir);
       // design file exists but it's still marked complete (filesystem-based)
       expect(completed).toEqual(new Set(['design']));
-      // proposal is still the only "ready" artifact since it has no deps
-      expect(graph.getNextArtifacts(completed)).toEqual(['proposal']);
+      // proposal and tasks are ready: design (done) satisfies tasks
+      expect(graph.getNextArtifacts(completed)).toEqual(['proposal', 'tasks']);
 
       // Now create proposal
       fs.writeFileSync(path.join(tempDir, 'proposal.md'), '# Proposal');
       completed = detectCompleted(graph, tempDir);
       expect(completed).toEqual(new Set(['proposal', 'design']));
-      // specs is the only thing ready now (design already done)
-      expect(graph.getNextArtifacts(completed)).toEqual(['specs']);
+      // tasks is the only thing ready now (design already done)
+      expect(graph.getNextArtifacts(completed)).toEqual(['tasks']);
     });
 
-    it('should handle multiple spec files in glob pattern', () => {
-      const schema = resolveSchema('spec-driven');
-      const graph = ArtifactGraph.fromSchema(schema);
-
-      // Complete prerequisites
-      fs.writeFileSync(path.join(tempDir, 'proposal.md'), '# Proposal');
-
-      // Create specs directory with multiple files
-      const specsDir = path.join(tempDir, 'specs');
-      fs.mkdirSync(specsDir, { recursive: true });
-      fs.writeFileSync(path.join(specsDir, 'auth.md'), '# Auth');
-      fs.writeFileSync(path.join(specsDir, 'api.md'), '# API');
-      fs.writeFileSync(path.join(specsDir, 'database.md'), '# Database');
-
-      const completed = detectCompleted(graph, tempDir);
-      expect(completed.has('specs')).toBe(true);
-    });
   });
 
   describe('build order consistency', () => {
-    it('should follow the documented proposal -> specs -> design -> tasks sequence', () => {
-      // specs and design are siblings (both require only proposal). Ordering
-      // them alphabetically put design first, contradicting the schema's own
-      // documented sequence and sending agents to design before specs existed.
+    it('should follow the documented proposal -> design -> tasks sequence', () => {
       const schema = resolveSchema('spec-driven');
       const graph = ArtifactGraph.fromSchema(schema);
 
-      expect(graph.getBuildOrder()).toEqual(['proposal', 'specs', 'design', 'tasks']);
-      expect(graph.getNextArtifacts(new Set(['proposal']))).toEqual(['specs', 'design']);
+      expect(graph.getBuildOrder()).toEqual(['proposal', 'design', 'tasks']);
+      expect(graph.getNextArtifacts(new Set(['proposal']))).toEqual(['design']);
     });
 
     it('should return consistent build order across multiple calls', () => {
@@ -192,18 +153,5 @@ describe('artifact-graph workflow integration', () => {
       expect(completed.size).toBe(0);
     });
 
-    it('should not count non-matching files in glob directories', () => {
-      const schema = resolveSchema('spec-driven');
-      const graph = ArtifactGraph.fromSchema(schema);
-
-      // Create specs directory with wrong file types
-      const specsDir = path.join(tempDir, 'specs');
-      fs.mkdirSync(specsDir, { recursive: true });
-      fs.writeFileSync(path.join(specsDir, 'notes.txt'), 'not a markdown file');
-      fs.writeFileSync(path.join(specsDir, 'data.json'), '{}');
-
-      const completed = detectCompleted(graph, tempDir);
-      expect(completed.has('specs')).toBe(false);
-    });
   });
 });

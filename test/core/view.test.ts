@@ -44,25 +44,11 @@ describe('ViewCommand', () => {
     const lines = logOutput.map(stripAnsi);
     const planningIndex = lines.findIndex(line => line.includes('◉') && line.includes('planning'));
     const implementingIndex = lines.findIndex(line => line.includes('◉') && line.includes('implementing'));
-    expect(lines[planningIndex + 1]).toBe('    └─ [spec-driven] proposal→ specs design tasks✓');
-    expect(lines[implementingIndex + 1]).toBe('    └─ [spec-driven] proposal✓ specs→ design→ tasks✓');
+    expect(lines[planningIndex + 1]).toBe('    └─ [spec-driven] proposal→ design tasks✓');
+    expect(lines[implementingIndex + 1]).toBe('    └─ [spec-driven] proposal✓ design→ tasks✓');
     expect(lines[planningIndex]).toContain('50%');
     expect(lines[implementingIndex]).toContain('50%');
     expect(lines.join('\n')).toContain('Task Progress: 2/4 (50% complete)');
-  });
-
-  it('distinguishes skipped specs from completed and blocked artifacts', async () => {
-    const changeDir = path.join(tempDir, 'openspec', 'changes', 'refactor');
-    await fs.mkdir(changeDir, { recursive: true });
-    await fs.writeFile(path.join(changeDir, '.openspec.yaml'), 'schema: spec-driven\nskip_specs: true\n');
-    await fs.writeFile(path.join(changeDir, 'proposal.md'), '# Proposal\n');
-    await fs.writeFile(path.join(changeDir, 'tasks.md'), '- [ ] Refactor\n');
-
-    await new ViewCommand().execute(tempDir);
-
-    expect(logOutput.map(stripAnsi)).toContain(
-      '    └─ [spec-driven] proposal✓ specs (skipped) design→ tasks✓'
-    );
   });
 
   it.each([
@@ -83,7 +69,7 @@ describe('ViewCommand', () => {
     const lines = logOutput.map(stripAnsi);
     expect(lines.filter(line => line.includes('◉'))).toHaveLength(2);
     expect(lines.filter(line => line.includes('└─'))).toEqual([
-      '    └─ [spec-driven] proposal→ specs design tasks✓',
+      '    └─ [spec-driven] proposal→ design tasks✓',
     ]);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(stripAnsi(String(warn.mock.calls[0][0]))).toContain('Could not load workflow status for "broken":');
@@ -114,7 +100,6 @@ describe('ViewCommand', () => {
     const changeDir = path.join(openspecDir, 'changes', 'display-controls');
     const ready = '設計\u001b[2J';
     const blocked = 'blocked\u009bH';
-    const skipped = 'specs\r\n';
     const done = 'tasks\b\u0007';
     const artifact = (id: string, generates: string, requires: string[] = []) => ({
       id, generates, requires, description: 'Test artifact', template: 'template.md',
@@ -127,18 +112,17 @@ describe('ViewCommand', () => {
       artifacts: [
         artifact(ready, 'design.md'),
         artifact(blocked, 'review.md', [ready]),
-        artifact(skipped, 'specs/**/*.md'),
         artifact(done, 'tasks.md'),
       ],
       apply: { requires: [done], tracks: 'tasks.md' },
     }));
-    await fs.writeFile(path.join(changeDir, '.openspec.yaml'), 'schema: custom\nskip_specs: true\n');
+    await fs.writeFile(path.join(changeDir, '.openspec.yaml'), 'schema: custom\n');
     await fs.writeFile(path.join(changeDir, 'tasks.md'), '- [ ] Pending\n');
 
     await new ViewCommand().execute(tempDir);
 
     expect(logOutput.map(stripAnsi)).toContain(
-      '    └─ [custom] 設計?[2J→ blocked?H specs?? (skipped) tasks??✓'
+      '    └─ [custom] 設計?[2J→ blocked?H tasks??✓'
     );
     expect(logOutput.map(stripAnsi).join('\n')).toContain('Task Progress: 0/1 (0% complete)');
   });

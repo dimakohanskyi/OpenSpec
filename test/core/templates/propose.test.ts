@@ -20,7 +20,6 @@ import {
 import { getCommandContents } from '../../../src/core/shared/skill-generation.js';
 import { MAX_CONTEXT_SIZE } from '../../../src/core/project-config.js';
 import { ALL_WORKFLOWS } from '../../../src/core/profiles.js';
-import { parseTaskLines } from '../../../src/utils/task-progress.js';
 
 // The bodies every workflow profile receives: the text does not vary with the
 // profile.
@@ -52,12 +51,11 @@ function artifactPreamble(body: string): string {
 }
 
 describe('propose preamble', () => {
-  // #788/#1260: the preamble advertised proposal/design/tasks only, so agents
-  // treated specs as optional and produced changes with no spec at all.
+  // #788/#1260: the preamble must list every artifact of the schema.
   // Derived from the schema so a new artifact cannot go unadvertised.
   it('advertises every artifact the default schema defines (#788, #1260)', () => {
     const ids = defaultSchema.artifacts.map(artifact => artifact.id);
-    expect(ids).toContain('specs');
+    expect(ids).toEqual(['proposal', 'design', 'tasks']);
 
     for (const [label, body] of proposeBodies) {
       const preamble = artifactPreamble(body);
@@ -68,62 +66,16 @@ describe('propose preamble', () => {
   });
 });
 
-describe('default proposal guidance', () => {
-  it('frames new capabilities as durable behavior boundaries (#1965)', () => {
-    const proposal = defaultSchema.artifacts.find(artifact => artifact.id === 'proposal');
-    expect(proposal).toBeDefined();
-    expect(proposal!.instruction).toContain(
-      'Name each capability for a durable system behavior'
-    );
-    expect(proposal!.instruction).toContain(
-      'not the work in this change'
-    );
-    expect(proposal!.instruction).toContain('own related requirements as the system evolves');
-    expect(proposal!.instruction).toContain('avoid broad catch-all capabilities');
-
-    const template = fs.readFileSync(
-      path.join(repoRoot, 'schemas', 'spec-driven', 'templates', 'proposal.md'),
-      'utf-8'
-    );
-    expect(template).toMatch(
-      /Name each capability for a cohesive system\s+behavior that can own related requirements as the system evolves/
-    );
-    expect(template).toMatch(/Do not name\s+implementation tasks or proposal sections/);
-    expect(template).toContain('Avoid broad catch-all names');
-
-    const reference = fs.readFileSync(
-      path.join(repoRoot, 'docs-lab', 'reference', 'schemas', 'spec-driven', 'index.md'),
-      'utf-8'
-    );
-    expect(reference).toMatch(
-      /Name each capability for a cohesive system\s+behavior that can own related requirements as the system evolves/
-    );
-    expect(reference).toMatch(/Do not name\s+implementation tasks or proposal sections/);
-    expect(reference).toContain('Avoid broad catch-all names');
-  });
-});
-
 describe('default task guidance', () => {
-  it('keeps tracked tasks within the pre-archive workflow (#1790)', () => {
+  it('tracks only implementation and verification work', () => {
     const tasks = defaultSchema.artifacts.find(artifact => artifact.id === 'tasks');
     expect(tasks).toBeDefined();
-    expect(tasks!.instruction).toMatch(
-      /Track implementation and verification work that can be completed before\s+archive/
-    );
-    expect(tasks!.instruction).toMatch(
-      /preserve those steps as plain bullets in an\s+optional `## Workflow follow-up` section at the end of tasks.md/
-    );
+    expect(tasks!.instruction).toMatch(/Track only implementation and verification work/);
+    expect(tasks!.instruction).not.toContain('Workflow follow-up');
+    expect(tasks!.instruction).not.toMatch(/archive/i);
 
     const examples = [...tasks!.instruction.matchAll(/```\s*([\s\S]*?)```/g)];
-    expect(examples).toHaveLength(2);
-    const implementation = examples[0][1];
-    const followUp = examples[1][1];
-    expect(followUp).toContain('## Workflow follow-up');
-    expect(followUp).toContain('- Verify the archived result.');
-    expect(parseTaskLines(followUp)).toEqual([]);
-    expect(parseTaskLines(`${implementation}\n${followUp}`)).toEqual(
-      parseTaskLines(implementation)
-    );
+    expect(examples).toHaveLength(1);
   });
 
   it('requires a concrete verification method in each task (#345)', () => {
@@ -301,7 +253,7 @@ describe('planning code inspection (#339)', () => {
       expect(body, label).toContain('For greenfield or non-code changes, inspect the available structure and relevant documents');
       expect(body, label).toContain('If source is unavailable, state the limitation');
       expect(body, label).toContain('Distinguish observed behavior from assumptions and proposed additions');
-      expect(body, label).toContain('surface conflicts with existing specs instead of silently deciding which is correct');
+      expect(body, label).toContain('surface conflicts with existing behavior instead of silently deciding which is correct');
     }
   });
 
@@ -536,20 +488,9 @@ describe('artifact loop guards (propose and ff)', () => {
   it('permits skipping only artifacts their own instruction marks conditional', () => {
     for (const [label, body] of loopBodies) {
       expect(body, label).toContain(
-        'or when its own `instruction` says it is conditional'
+        'when its own `instruction` says it is conditional'
       );
       expect(body, label).toContain('do not reconsider it');
-    }
-  });
-
-  // The skip_specs carve-out must stay explicit in the loop: an artifact the CLI
-  // already reports as `skipped` is satisfied and must never be written, or the
-  // agent creates spec files that `openspec validate` then rejects as
-  // conflicting with the marker (#1399).
-  it('treats a `skipped` status as satisfied and never creates it (#1399)', () => {
-    for (const [label, body] of loopBodies) {
-      expect(body, label).toContain('status: "skipped"');
-      expect(body, label).toContain('its files must NOT exist');
     }
   });
 
@@ -561,7 +502,6 @@ describe('artifact loop guards (propose and ff)', () => {
       expect(body, label).toContain(
         'run `openspec instructions <artifact-id> --change "<name>" --json` and skip only if its `instruction` field marks it optional'
       );
-      expect(body, label).toContain('never by your own judgment');
     }
   });
 
@@ -607,7 +547,7 @@ describe('artifact loop guards (propose and ff)', () => {
   it('stops on the whole required set, not on applyRequires alone', () => {
     for (const [label, body] of loopBodies) {
       expect(body, label).toContain(
-        'Stop when every artifact in the required set is `done`, `skipped`, or was deliberately skipped'
+        'Stop when every artifact in the required set is `done` or was deliberately skipped'
       );
       expect(body, label).not.toContain('Stop when all `applyRequires` artifacts are done');
     }

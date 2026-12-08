@@ -29,8 +29,8 @@ describe('tool-detection', () => {
   });
 
   describe('SKILL_NAMES', () => {
-    it('should contain all skill names matching COMMAND_IDS, plus the router', () => {
-      expect(SKILL_NAMES).toHaveLength(13);
+    it('should contain all skill names matching COMMAND_IDS, plus the router and the removed skills it still cleans up', () => {
+      expect(SKILL_NAMES).toHaveLength(17);
       expect(SKILL_NAMES).toContain('openspec');
       expect(SKILL_NAMES).toContain('openspec-explore');
       expect(SKILL_NAMES).toContain('openspec-new-change');
@@ -381,7 +381,7 @@ Content here
 
       const { version } = await import('../../../package.json');
       const status = getToolVersionStatus(testDir, 'claude', version, {
-        workflows: ['propose', 'explore', 'apply', 'update', 'sync', 'archive'],
+        workflows: ['propose', 'explore', 'apply', 'update'],
       });
 
       expect(status.configured).toBe(true);
@@ -402,7 +402,7 @@ Content here
           '../../../src/core/command-generation/index.js'
         );
         const { getCommandContents } = await import('../../../src/core/shared/skill-generation.js');
-        const coreWorkflows = ['propose', 'explore', 'apply', 'update', 'sync', 'archive'];
+        const coreWorkflows = ['propose', 'explore', 'apply', 'update'];
         const adapter = CommandAdapterRegistry.get(toolId)!;
         for (const cmd of generateCommands(getCommandContents(coreWorkflows), adapter)) {
           const file = path.join(testDir, cmd.path);
@@ -430,7 +430,7 @@ Content here
 
       const { version } = await import('../../../package.json');
       const status = getToolVersionStatus(testDir, 'claude', version, {
-        workflows: ['propose', 'explore', 'apply', 'update', 'sync', 'archive'],
+        workflows: ['propose', 'explore', 'apply', 'update'],
       });
       expect(status.generatedByVersion).toBe(version);
       expect(status.needsUpdate).toBe(false);
@@ -451,7 +451,7 @@ Content here
 
       const { version } = await import('../../../package.json');
       const status = getToolVersionStatus(testDir, 'claude', version, {
-        workflows: ['propose', 'explore', 'apply', 'update', 'sync', 'archive'],
+        workflows: ['propose', 'explore', 'apply', 'update'],
       });
 
       expect(status.configured).toBe(true);

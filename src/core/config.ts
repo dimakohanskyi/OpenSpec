@@ -10,9 +10,6 @@ export const OPENSPEC_SKILL_NAMES = [
   'openspec-apply-change',
   'openspec-update-change',
   'openspec-ff-change',
-  'openspec-sync-specs',
-  'openspec-archive-change',
-  'openspec-bulk-archive-change',
   'openspec-verify-change',
   'openspec-onboard',
   'openspec-propose',
@@ -21,6 +18,10 @@ export const OPENSPEC_SKILL_NAMES = [
   'openspec-retro',
   'openspec-review',
   'openspec',
+  // Removed skills. Kept so update and cleanup still find and delete them.
+  'openspec-sync-specs',
+  'openspec-archive-change',
+  'openspec-bulk-archive-change',
 ] as const;
 
 export const OPENSPEC_MARKERS = {

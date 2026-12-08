@@ -25,14 +25,12 @@ REVIEW THE PLAN                    you read it before any code — see Reviewing
    │
 /opsx:apply                        build it; artifacts + code change together
    │
-git commit && open a PR            the PR contains the spec delta AND the code
+git commit && open a PR            the PR contains the proposal AND the code
    │
 teammate reviews, merges
-   │
-/opsx:archive                      fold the delta into specs/, move the change to archive/
 ```
 
-The plan and the code live side by side in the same branch, so your teammates review both together, and six months later the archived spec still explains why the code looks the way it does.
+The plan and the code live side by side in the same branch, so your teammates review both together, and six months later the change folder still explains why the code looks the way it does.
 
 ## Reviewing specs in a pull request
 
@@ -46,14 +44,9 @@ A good review order for the reviewer:
 
 A reviewer who disagrees with the *approach* can say so against the proposal, cheaply, instead of relitigating it across 300 lines of code. Put the delta spec near the top of the PR description, or point reviewers at the change folder, so they start there.
 
-## When to archive
+## When to delete a finished change
 
-Archiving folds a change's deltas into your main `openspec/specs/` and moves the change folder to `openspec/changes/archive/YYYY-MM-DD-<name>/`. Because `specs/` is the **shared source of truth**, the timing matters on a team. Two workable conventions:
-
-- **Archive after the PR merges (recommended).** The branch carries the active change; once it's merged to your main branch, archive there (often a tiny follow-up commit or a scheduled cleanup). This keeps the shared `specs/` moving forward only with work that actually shipped.
-- **Archive inside the PR.** Simpler for small teams: the same PR that adds the code also syncs and archives. The tradeoff is that your `specs/` diff and your code diff land together, which can make the PR noisier.
-
-Pick one and be consistent. Either way, `/opsx:archive` checks that tasks are complete and offers to sync first, so nothing merges half-finished by accident.
+OpenSpec does not move or merge a finished change. The change folder is plain markdown, so delete it when you no longer need it, or keep it as history. Pick one and be consistent: delete it in the same PR as the code, or in a small follow-up after the merge.
 
 ## Two people, parallel changes
 

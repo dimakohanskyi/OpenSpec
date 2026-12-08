@@ -117,14 +117,6 @@ describe('declared store fallback (3.2)', () => {
     });
     expect(show.exitCode).toBe(0);
 
-    const archive = await runCLI(['archive', 'billing-rework', '--yes', '--json'], {
-      cwd: pointerRepo,
-      env,
-    });
-    expect(archive.exitCode).toBe(0);
-    const archived = fs.readdirSync(path.join(storeRoot, 'openspec', 'changes', 'archive'));
-    expect(archived.some((name) => name.endsWith('billing-rework'))).toBe(true);
-
     // The pointer repo is byte-identical: no specs/, no changes/, nothing.
     expect(snapshot(pointerRepo)).toEqual(pointerBefore);
     // Heaviest test in the file (8 CLI subprocess spawns); the 10s default

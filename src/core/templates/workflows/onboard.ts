@@ -70,9 +70,8 @@ I'll walk you through a complete change cycle—from idea to implementation—us
 1. Pick a small, real task in your codebase
 2. Explore the problem briefly
 3. Create a change (the container for our work)
-4. Build the artifacts: proposal → specs → design → tasks
+4. Build the artifacts: proposal → design → tasks
 5. Implement the tasks
-6. Archive the completed change
 
 **Time:** ~15-20 minutes
 
@@ -195,7 +194,7 @@ If the user is continuing an existing change, skip this phase and use its status
 \`\`\`
 ## Creating a Change
 
-A "change" in OpenSpec is a container for all the thinking and planning around a piece of work. It lives at the \`changeRoot\` reported by \`openspec status --change "<name>" --json\` and holds your artifacts—proposal, specs, design, tasks.
+A "change" in OpenSpec is a container for all the thinking and planning around a piece of work. It lives at the \`changeRoot\` reported by \`openspec status --change "<name>" --json\` and holds your artifacts—proposal, design, tasks.
 
 Let me create one for our task.
 \`\`\`
@@ -221,17 +220,12 @@ ${CREATE_COMPLETED_CHECKPOINT}
 \`\`\`
 ## The Proposal
 
-The proposal captures **why** we're making this change and **what** it involves at a high level. It's the "elevator pitch" for the work.
+The proposal captures **why** we're making this change, **what** it involves, and the scenarios that prove it works. Each scenario is a WHEN/THEN pair, so you can read it as a test case.
 
 I'll draft one based on our task.
 \`\`\`
 
 **DO:** Draft the proposal content (don't save yet):
-
-\`<capability-path>\` is the spec directory relative to \`specs/\` (for example,
-\`user-auth\` or \`identity/user-auth\`). Use the exact existing path for modified
-capabilities. For new capabilities, follow the project's established spec
-organization.
 
 \`\`\`
 Here's a draft proposal:
@@ -248,14 +242,12 @@ Here's a draft proposal:
 
 [Bullet points of what will be different]
 
-## Capabilities
+## Scenarios
 
-### New Capabilities
-- \`<capability-path>\`: [brief description]
+### Scenario: [Behavior name]
 
-### Modified Capabilities
-<!-- If modifying existing behavior -->
-- \`<existing-capability-path>\`: [brief description]
+- **WHEN** [trigger condition]
+- **THEN** [expected outcome]
 
 ## Impact
 
@@ -278,59 +270,12 @@ Then write the content to the \`resolvedOutputPath\` from \`openspec instruction
 \`\`\`
 Proposal saved. This is your "why" document—you can always come back and refine it as understanding evolves.
 
-Next up: specs.
+Next up: design.
 \`\`\`
 
 ---
 
-## Phase 6: Specs
-
-**EXPLAIN:**
-\`\`\`
-## Specs
-
-Specs define **what** we're building in precise, testable terms. They use a requirement/scenario format that makes expected behavior crystal clear.
-
-For a small task like this, we might only need one spec file.
-\`\`\`
-
-**DO:** Resolve where the spec file should be created:
-\`\`\`bash
-openspec instructions specs --change "<name>" --json
-# Use resolvedOutputPath from the JSON. If it is a glob, choose the concrete file path using the schema instruction and the change's context.
-\`\`\`
-
-Draft the spec content:
-
-\`\`\`
-Here's the spec:
-
----
-
-# Spec Delta
-
-## ADDED Requirements
-
-### Requirement: <Name>
-
-<Description of what the system should do>
-
-#### Scenario: <Scenario name>
-
-- **WHEN** <trigger condition>
-- **THEN** <expected outcome>
-- **AND** <additional outcome if needed>
-
----
-
-This format—WHEN/THEN/AND—makes requirements testable. You can literally read them as test cases.
-\`\`\`
-
-Save to the concrete file path chosen from \`resolvedOutputPath\`.
-
----
-
-## Phase 7: Design
+## Phase 6: Design
 
 **EXPLAIN:**
 \`\`\`
@@ -377,7 +322,7 @@ Save to the \`resolvedOutputPath\` from \`openspec instructions design --change 
 
 ---
 
-## Phase 8: Tasks
+## Phase 7: Tasks
 
 **EXPLAIN:**
 \`\`\`
@@ -388,7 +333,7 @@ Finally, we break the work into implementation tasks—checkboxes that drive the
 These should be small, clear, and in logical order. Each group carries the tests and documentation for its own work - the last group is only for integration checks.
 \`\`\`
 
-**DO:** Generate tasks based on specs and design:
+**DO:** Generate tasks based on the scenarios and design:
 
 \`\`\`
 Here are the implementation tasks:
@@ -422,39 +367,24 @@ Then ask:
 
 ---
 
-## Phase 9: Apply (Implementation)
+## Phase 8: Apply (Implementation)
 
 **EXPLAIN:**
 \`\`\`
 ## Implementation
 
-Now we implement each task, checking them off as we go. I'll announce each one and occasionally note how the specs/design informed the approach.
+Now we implement each task, checking them off as we go. I'll announce each one and occasionally note how the scenarios and design informed the approach.
 \`\`\`
 
-**DO:** Follow the installed \`/opsx:apply\` workflow for this change and the selected store. As it works, announce each task and briefly point out where a spec or design decision guides the implementation.
+**DO:** Follow the installed \`/opsx:apply\` workflow for this change and the selected store. As it works, announce each task and briefly point out where a scenario or design decision guides the implementation.
 
 If Apply pauses or is blocked, show where it stopped and wait. If Apply is unavailable, tell the user how to enable it with \`openspec config profile\` and \`openspec update\`, and pause the tutorial here.
 
-Once Apply reports completion, summarize the work and introduce Archive.
+Once Apply reports completion, summarize the work.
 
 ---
 
-## Phase 10: Archive
-
-**EXPLAIN:**
-\`\`\`
-## Archiving
-
-When a change is complete, we archive it. The archive workflow offers to merge its spec updates into your main specs, then moves the change to the archive folder.
-
-Archived changes become your project's decision history—you can always find them later to understand why something was built a certain way.
-\`\`\`
-
-**DO:** Archive the change using the \`/opsx:archive\` workflow. Summarize the outcome and explain what remains if the change is still open. If the skill is unavailable, explain how to add it using \`openspec config profile\`, then \`openspec update\`. Do not archive another way.
-
----
-
-## Phase 11: Recap & Next Steps
+## Phase 9: Recap & Next Steps
 
 Summarize the steps completed and explain what remains, using the example below as a guide.
 
@@ -465,12 +395,10 @@ You just went through the OpenSpec cycle:
 
 1. **Explore** - Thought through the problem
 2. **New** - Created a change container
-3. **Proposal** - Captured WHY
-4. **Specs** - Defined WHAT in detail
-5. **Design** - Decided HOW
-6. **Tasks** - Broke it into steps
-7. **Apply** - Implemented the work
-8. **Archive** - Preserved the record
+3. **Proposal** - Captured WHY and the scenarios
+4. **Design** - Decided HOW
+5. **Tasks** - Broke it into steps
+6. **Apply** - Implemented the work
 
 This same rhythm works for any size change—a small fix or a major feature.
 
@@ -524,7 +452,7 @@ Exit gracefully.
 
 ## Guardrails
 
-- **Follow the EXPLAIN → DO → SHOW → PAUSE pattern** at key transitions (after explore, after proposal draft, after tasks, after archive)
+- **Follow the EXPLAIN → DO → SHOW → PAUSE pattern** at key transitions (after explore, after proposal draft, after tasks, after apply)
 - **Keep narration light** during implementation—teach without lecturing
 - **Don't skip phases** even if the change is small—the goal is teaching the workflow
 - **Pause for acknowledgment** at marked points, but don't over-pause

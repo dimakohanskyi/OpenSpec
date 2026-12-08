@@ -89,23 +89,11 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
   },
   {
     name: 'list',
-    description: 'List items (changes by default, or specs with --specs)',
+    description: 'List changes',
     flags: [
-      {
-        name: 'specs',
-        description: 'List specs instead of changes',
-      },
       {
         name: 'changes',
         description: 'List changes explicitly (default)',
-      },
-      {
-        name: 'archived',
-        description: 'Show only archived changes',
-      },
-      {
-        name: 'all',
-        description: 'Show both active and archived changes',
       },
       {
         name: 'sort',
@@ -119,33 +107,25 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
   },
   {
     name: 'view',
-    description: 'Display an interactive dashboard of specs and changes',
+    description: 'Display an interactive dashboard of changes',
     flags: [
       COMMON_FLAGS.store,
     ],
   },
   {
     name: 'validate',
-    description: 'Validate changes and specs',
+    description: 'Validate changes',
     acceptsPositional: true,
-    positionalType: 'change-or-spec-id',
-    positionals: [{ name: 'item-name', type: 'change-or-spec-id', optional: true }],
+    positionalType: 'change-id',
+    positionals: [{ name: 'item-name', type: 'change-id', optional: true }],
     flags: [
       {
         name: 'all',
-        description: 'Validate all changes and specs',
+        description: 'Validate all changes and the project config',
       },
       {
         name: 'changes',
         description: 'Validate all changes',
-      },
-      {
-        name: 'specs',
-        description: 'Validate all specs',
-      },
-      {
-        name: 'archived',
-        description: 'Validate that archived changes have all tasks completed (for pre-commit linting)',
       },
       {
         name: 'report',
@@ -153,7 +133,6 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
         takesValue: true,
         values: ['full', 'findings'],
       },
-      COMMON_FLAGS.type,
       COMMON_FLAGS.strict,
       COMMON_FLAGS.jsonValidation,
       {
@@ -175,59 +154,6 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
       COMMON_FLAGS.json,
       COMMON_FLAGS.type,
       COMMON_FLAGS.noInteractive,
-      {
-        name: 'deltas-only',
-        description: 'Show only deltas (JSON only, change-specific)',
-      },
-      {
-        name: 'requirements-only',
-        description: 'Alias for --deltas-only (deprecated, change-specific)',
-      },
-      {
-        name: 'diff',
-        description: 'Show per-requirement diffs for delta specs (change-specific)',
-      },
-      {
-        name: 'requirements',
-        description: 'Show only requirements, exclude scenarios (JSON only, spec-specific)',
-      },
-      {
-        name: 'no-scenarios',
-        description: 'Exclude scenario content (JSON only, spec-specific)',
-      },
-      {
-        name: 'requirement',
-        short: 'r',
-        description: 'Show specific requirement by ID (JSON only, spec-specific)',
-        takesValue: true,
-      },
-      COMMON_FLAGS.store,
-    ],
-  },
-  {
-    name: 'archive',
-    description: 'Archive a completed change and update main specs',
-    acceptsPositional: true,
-    positionalType: 'change-id',
-    positionals: [{ name: 'change-name', type: 'change-id', optional: true }],
-    flags: [
-      {
-        name: 'yes',
-        short: 'y',
-        description: 'Skip confirmation prompts',
-      },
-      {
-        name: 'skip-specs',
-        description: 'Skip spec update operations',
-      },
-      {
-        name: 'no-validate',
-        description: 'Skip validation (not recommended)',
-      },
-      {
-        name: 'json',
-        description: 'Output as JSON (non-interactive)',
-      },
       COMMON_FLAGS.store,
     ],
   },
@@ -255,7 +181,7 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
   },
   {
     name: 'instructions',
-    description: 'Output enriched instructions for artifacts, create, apply, or archive',
+    description: 'Output enriched instructions for artifacts, create, or apply',
     acceptsPositional: true,
     positionals: [{ name: 'artifact', optional: true }],
     flags: [
@@ -561,18 +487,6 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
         positionals: [{ name: 'change-name', type: 'change-id', optional: true }],
         flags: [
           COMMON_FLAGS.json,
-          {
-            name: 'deltas-only',
-            description: 'Show only deltas (JSON only)',
-          },
-          {
-            name: 'requirements-only',
-            description: 'Alias for --deltas-only (deprecated)',
-          },
-          {
-            name: 'diff',
-            description: 'Show per-requirement diffs for delta specs',
-          },
           COMMON_FLAGS.noInteractive,
         ],
       },
@@ -583,7 +497,7 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
           COMMON_FLAGS.json,
           {
             name: 'long',
-            description: 'Show id and title with counts',
+            description: 'Show id and title with task counts',
           },
         ],
       },
@@ -593,61 +507,6 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
         acceptsPositional: true,
         positionalType: 'change-id',
         positionals: [{ name: 'change-name', type: 'change-id', optional: true }],
-        flags: [
-          COMMON_FLAGS.strict,
-          COMMON_FLAGS.jsonValidation,
-          COMMON_FLAGS.noInteractive,
-        ],
-      },
-    ],
-  },
-  {
-    name: 'spec',
-    description: 'Manage OpenSpec specifications',
-    flags: [],
-    subcommands: [
-      {
-        name: 'show',
-        description: 'Show a specification',
-        acceptsPositional: true,
-        positionalType: 'spec-id',
-        positionals: [{ name: 'spec-id', type: 'spec-id', optional: true }],
-        flags: [
-          COMMON_FLAGS.json,
-          {
-            name: 'requirements',
-            description: 'Show only requirements, exclude scenarios (JSON only)',
-          },
-          {
-            name: 'no-scenarios',
-            description: 'Exclude scenario content (JSON only)',
-          },
-          {
-            name: 'requirement',
-            short: 'r',
-            description: 'Show specific requirement by ID (JSON only)',
-            takesValue: true,
-          },
-          COMMON_FLAGS.noInteractive,
-        ],
-      },
-      {
-        name: 'list',
-        description: 'List all specifications',
-        flags: [
-          COMMON_FLAGS.json,
-          {
-            name: 'long',
-            description: 'Show id and title with counts',
-          },
-        ],
-      },
-      {
-        name: 'validate',
-        description: 'Validate a specification',
-        acceptsPositional: true,
-        positionalType: 'spec-id',
-        positionals: [{ name: 'spec-id', type: 'spec-id', optional: true }],
         flags: [
           COMMON_FLAGS.strict,
           COMMON_FLAGS.jsonValidation,

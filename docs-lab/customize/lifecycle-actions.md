@@ -105,11 +105,11 @@ The response is shown in part, with the handling instructions abbreviated. OpenS
 
 Both `before` and `completed` actions are loaded when the operation starts. They share the agent's context window with its normal work; they do not automatically start separate sessions. Keep actions focused. For substantial reviews that benefit from fresh context, use a separate workflow.
 
-Create and Archive follow the same delivery pattern through their own instruction commands. See the [CLI reference](../reference/cli.md#openspec-instructions) for the full contract.
+Create follows the same delivery pattern through their own instruction commands. See the [CLI reference](../reference/cli.md#openspec-instructions) for the full contract.
 
 ## When actions run
 
-OpenSpec has six built-in hooks: before and after creating, applying, and archiving a change. They fit into the workflows you already use; they do not add new phases.
+OpenSpec has four built-in hooks: before and after creating and applying a change. They fit into the workflows you already use; they do not add new phases.
 
 | Hook | When it runs |
 | --- | --- |
@@ -117,8 +117,6 @@ OpenSpec has six built-in hooks: before and after creating, applying, and archiv
 | `change.create.completed` | After the change is created, before writing any planning artifacts. |
 | `change.apply.before` | Before starting or resuming implementation when work is ready. |
 | `change.apply.completed` | When tracked tasks are complete, or implementation finishes without task tracking. |
-| `change.archive.before` | Before syncing specs or moving the change to the archive, after the user has confirmed archiving where required. |
-| `change.archive.completed` | After the change moves to the archive, even if specs were not synced. |
 
 Creating a change is not the same as completing its plan. To check the plan before implementation, use `change.apply.before`.
 
@@ -147,15 +145,13 @@ Lifecycle actions are useful for keeping work connected as it moves through the 
 | Record the new change ID on its originating issue, if one was supplied. | `change.create.completed` |
 | Compare the plan with the linked issue's current requirements, or mark the issue In Progress. | `change.apply.before` |
 | Move a linked issue to In Review when implementation finishes, if that matches your team's workflow. | `change.apply.completed` |
-| Check whether the associated pull request has merged if your team archives after merging. | `change.archive.before` |
-| Add the archived change's location to the linked issue. | `change.archive.completed` |
 
-These are examples you can adapt to your tools, not integrations built into OpenSpec. Use explicit issue or pull request links. Apply completion does not mean the work is verified or merged, and archiving does not necessarily mean it has shipped.
+These are examples you can adapt to your tools, not integrations built into OpenSpec. Use explicit issue or pull request links. Apply completion does not mean the work is verified or merged.
 
-You don't need an integration to use lifecycle actions. For example, configure an optional handoff after archiving:
+You don't need an integration to use lifecycle actions. For example, configure an optional handoff after the work is done:
 
 ```text
-/openspec Help me set up a lifecycle action that offers to draft a release-note entry after archiving a change. If I accept, draft it from the archived artifacts for my review without publishing anything.
+/openspec Help me set up a lifecycle action that offers to draft a release-note entry after finishing a change. If I accept, draft it from the change artifacts for my review without publishing anything.
 ```
 
 ## Writing effective actions
@@ -170,7 +166,7 @@ If an action needs to run an existing script, put the command and instructions f
 
 ## Good to know
 
-- **Execution:** Actions are agent instructions, not background jobs or guaranteed event delivery. Direct CLI commands such as `openspec new change` and `openspec archive` do not run actions.
+- **Execution:** Actions are agent instructions, not background jobs or guaranteed event delivery. Direct CLI commands such as `openspec new change` do not run actions.
 - **Enforcement:** An action can ask the agent to pause or report a failure, but OpenSpec does not enforce action results as policy gates. Use CI for checks that must run independently of the agent or block merging.
 - **Repeated and interrupted runs:** Actions may run again when you resume Apply or revisit completed work. OpenSpec does not track action execution or automatically retry failed updates. Resuming an existing change does not replay Create actions, and failed creation skips `change.create.completed`.
 - **Configuration:** Workflows use the action list from their initial instruction read. Config edits apply on the next operation. Run `openspec lifecycle actions` to diagnose invalid configuration; a returned lifecycle error stops the relevant edits.

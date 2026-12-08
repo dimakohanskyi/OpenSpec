@@ -15,6 +15,6 @@ once the prose lands. -->
 
 ## Validation failures
 
-## Sync and archive issues
+## Spec issues
 
 ## Getting help

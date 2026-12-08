@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { getStoreMetadataPath } from './store/foundation.js';
 
-export const OPERATION_IDS = ['apply', 'archive'] as const;
+export const OPERATION_IDS = ['apply'] as const;
 export type OperationId = (typeof OPERATION_IDS)[number];
 
 export interface OperationConfig {
@@ -58,7 +58,6 @@ export const ProjectConfigSchema = z.object({
   operations: z
     .object({
       apply: OperationConfigSchema.optional(),
-      archive: OperationConfigSchema.optional(),
     })
     .optional()
     .describe('Per-operation advisory guidance'),

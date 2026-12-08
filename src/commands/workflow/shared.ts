@@ -72,14 +72,6 @@ export interface ApplyInstructions extends OperationLifecycleFields {
   operationGuidance?: string[];
 }
 
-export interface ArchiveInstructions extends OperationLifecycleFields {
-  changeName: string;
-  /** Current project background from the selected root. */
-  context?: string;
-  /** Current advisory guidance for archive. */
-  operationGuidance?: string[];
-}
-
 export interface CreateInstructions extends OperationLifecycleFields {
   /** Current project background from the selected root. */
   context?: string;
@@ -121,15 +113,13 @@ export function isColorDisabled(): boolean {
 /**
  * Gets the color function based on status.
  */
-export function getStatusColor(status: 'done' | 'skipped' | 'ready' | 'blocked'): (text: string) => string {
+export function getStatusColor(status: 'done' | 'ready' | 'blocked'): (text: string) => string {
   if (isColorDisabled()) {
     return (text: string) => text;
   }
   switch (status) {
     case 'done':
       return chalk.green;
-    case 'skipped':
-      return chalk.gray;
     case 'ready':
       return chalk.yellow;
     case 'blocked':
@@ -140,13 +130,11 @@ export function getStatusColor(status: 'done' | 'skipped' | 'ready' | 'blocked')
 /**
  * Gets the status indicator for an artifact.
  */
-export function getStatusIndicator(status: 'done' | 'skipped' | 'ready' | 'blocked'): string {
+export function getStatusIndicator(status: 'done' | 'ready' | 'blocked'): string {
   const color = getStatusColor(status);
   switch (status) {
     case 'done':
       return color('[x]');
-    case 'skipped':
-      return color('[~]');
     case 'ready':
       return color('[ ]');
     case 'blocked':

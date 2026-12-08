@@ -15,7 +15,7 @@ import {
 import type { GeneratedCommand } from '../command-generation/types.js';
 import { AI_TOOLS } from '../config.js';
 import { LEGACY_TOOL_ROOTS, legacyCommandPath } from '../migration.js';
-import { ALL_WORKFLOWS } from '../profiles.js';
+import { ALL_WORKFLOWS, RETIRED_WORKFLOWS } from '../profiles.js';
 import { getCommandContents } from './skill-generation.js';
 import { normalizeCommandContent } from './tool-detection.js';
 import { isReleasedGeneratedContent } from './generated-fingerprint.js';
@@ -79,7 +79,7 @@ export function classifyCommandFiles(
 
   const currentRoot = AI_TOOLS.find(tool => tool.value === toolId)?.skillsDir;
   const formerRoots = includeFormerRoots ? LEGACY_TOOL_ROOTS[toolId] ?? [] : [];
-  const candidates = ALL_WORKFLOWS.flatMap(workflow => {
+  const candidates = [...ALL_WORKFLOWS, ...RETIRED_WORKFLOWS].flatMap(workflow => {
     const current = adapter.getFilePath(workflow);
     const paths = [current];
     for (const { root } of formerRoots) {
@@ -88,7 +88,7 @@ export function classifyCommandFiles(
     }
     return paths.map(cmdPath => ({ workflow, cmdPath }));
   });
-  const present: (CommandFileEntry & { workflow: typeof ALL_WORKFLOWS[number] })[] = [];
+  const present: (CommandFileEntry & { workflow: string })[] = [];
   for (const { workflow, cmdPath } of candidates) {
     let fullPath: string;
     try {

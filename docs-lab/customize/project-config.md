@@ -64,9 +64,9 @@ Four fields shape what the agent receives. Each field's exact contract (types, l
 
 | Field | What it does | Injected into |
 |---|---|---|
-| `context` | Instructions the agent always receives | Everything: every artifact, `apply`, `archive` |
+| `context` | Instructions the agent always receives | Everything: every artifact and `apply` |
 | `rules` | Extra instructions for one artifact | Only that artifact's creation |
-| `operations` | Guidance for how a workflow step is carried out | Only `apply` and `archive` |
+| `operations` | Guidance for how a workflow step is carried out | Only `apply` |
 | `lifecycle` | Add reusable, discrete actions at specific checkpoints. See [Lifecycle actions](lifecycle-actions.md). | Initial instructions for `create`, `apply`, and `archive` when actions match their hooks; custom hooks your own workflow retrieves |
 
 config.yaml's other fields (`schema`, `store`, `references`) select which schema and which OpenSpec root a project uses. The contract page covers them.
@@ -75,7 +75,7 @@ The last column is exact, so a field reaches only the steps listed there. In par
 
 ### context
 
-`context` is background the agent receives when it creates an artifact, applies tasks, or archives a change.
+`context` is background the agent receives when it creates an artifact or applies tasks.
 
 ```yaml
 context: |
@@ -103,19 +103,16 @@ Proposals now stay short and tasks.md always plans browser tests. Every other ar
 
 ### operations
 
-`operations` guides how the agent carries out `apply` and `archive`, rather than what artifacts say:
+`operations` guides how the agent carries out `apply`, rather than what artifacts say:
 
 ```yaml
 operations:
   apply:
     guidance:
       - Run the linter before marking a task complete
-  archive:
-    guidance:
-      - Summarize what shipped before archiving
 ```
 
-During apply, the agent lints as it completes tasks. During archive, it closes with a summary.
+During apply, the agent lints as it completes tasks.
 
 ## When config.yaml isn't enough
 

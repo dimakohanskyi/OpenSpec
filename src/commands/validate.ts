@@ -7,7 +7,6 @@ import {
 } from '../utils/nested-change.js';
 import { Validator } from '../core/validation/validator.js';
 import type { ValidationIssue } from '../core/validation/types.js';
-import { VALIDATION_MESSAGES } from '../core/validation/constants.js';
 import {
   resolveRootForCommand,
   toRootOutput,
@@ -16,27 +15,22 @@ import {
   isStoreSelectedRoot,
 } from '../core/root-selection.js';
 import { canRenderSpinner, isInteractive, resolveNoInteractive } from '../utils/interactive.js';
-import { getSpecIds } from '../utils/item-discovery.js';
 import { getAvailableChanges } from './workflow/shared.js';
 import { nearestMatches } from '../utils/match.js';
 import { promises as fs } from 'fs';
-import { getTaskProgressDetailForChange, type SchemaGlobCache } from '../utils/task-progress.js';
 import { FileSystemUtils } from '../utils/file-system.js';
 import { folderStyleNameProblem } from '../core/id.js';
 import { readConfigParseError } from '../core/project-config.js';
 import { readLifecycleConfigForRoot } from '../core/lifecycle.js';
 
-type ItemType = 'change' | 'spec';
+type ItemType = 'change';
 /** Bulk results also carry project config checks (`validate --all` only). */
 type BulkItemType = ItemType | 'config';
 
 interface ExecuteOptions {
   all?: boolean;
   changes?: boolean;
-  specs?: boolean;
-  archived?: boolean;
   report?: string;
-  type?: string;
   strict?: boolean;
   json?: boolean;
   noInteractive?: boolean;
@@ -54,7 +48,7 @@ interface BulkItemResult {
   durationMs: number;
 }
 
-type BulkScope = 'all' | 'changes' | 'specs' | 'archived';
+type BulkScope = 'all' | 'changes';
 
 interface BulkValidationResult<T extends BulkItemResult = BulkItemResult> {
   items: T[];
@@ -84,20 +78,18 @@ export function projectValidationFindings<T extends BulkItemResult>(full: BulkVa
 
 export class ValidateCommand {
   async execute(itemName: string | undefined, options: ExecuteOptions = {}): Promise<void> {
-    const bulk = options.all || options.changes || options.specs;
+    const bulk = options.all || options.changes;
     let findingsScope: BulkScope | undefined;
     if (options.report !== undefined) {
       const message = options.report !== 'full' && options.report !== 'findings'
         ? `Unknown validation report '${options.report}'.`
         : itemName !== undefined
           ? 'A validation report cannot be combined with an item name.'
-          : options.archived && bulk
-            ? 'A validation report cannot combine archived and active scopes.'
-            : !options.archived && !bulk
-              ? 'A validation report requires an explicit bulk scope.'
-              : undefined;
+          : !bulk
+            ? 'A validation report requires an explicit bulk scope.'
+            : undefined;
       if (message) {
-        const fix = 'Use --report full|findings with --all, --changes, --specs, or --archived, without an item name. Do not combine archived and active scopes.';
+        const fix = 'Use --report full|findings with --all or --changes, without an item name.';
         if (options.json) {
           console.log(JSON.stringify({ status: [{ severity: 'error', code: 'invalid_validation_report_request', message, fix }] }, null, 2));
         } else {
@@ -108,9 +100,7 @@ export class ValidateCommand {
         return;
       }
       if (options.report === 'findings') {
-        findingsScope = options.archived ? 'archived'
-          : options.all || (options.changes && options.specs) ? 'all'
-            : options.changes ? 'changes' : 'specs';
+        findingsScope = options.all ? 'all' : 'changes';
       }
     }
     const root = await resolveRootForCommand(options, {
@@ -145,24 +135,10 @@ export class ValidateCommand {
 
     const interactive = isInteractive(options);
 
-    // Archived-task linting is its own scope: it checks task completion of
-    // already-archived changes, not delta specs (whose operations are already
-    // applied). Handled before the other bulk flags so `--archived` is explicit
-    // and never alters an existing invocation's behavior (#205).
-    if (options.archived) {
-      await this.runArchivedTaskValidation(root, {
-        json: !!options.json,
-        noInteractive: resolveNoInteractive(options),
-        findingsScope,
-      });
-      return;
-    }
-
     // Handle bulk flags first
     if (bulk) {
       await this.runBulkValidation(root, {
-        changes: !!options.all || !!options.changes,
-        specs: !!options.all || !!options.specs,
+        changes: true,
         config: !!options.all,
       }, { strict: !!options.strict, json: !!options.json, concurrency: options.concurrency, noInteractive: resolveNoInteractive(options), findingsScope });
       return;
@@ -179,16 +155,7 @@ export class ValidateCommand {
       return;
     }
 
-    // Direct item validation with type detection or override
-    const typeOverride = this.normalizeType(options.type);
-    await this.validateDirectItem(root, itemName, { typeOverride, strict: !!options.strict, json: !!options.json });
-  }
-
-  private normalizeType(value?: string): ItemType | undefined {
-    if (!value) return undefined;
-    const v = value.toLowerCase();
-    if (v === 'change' || v === 'spec') return v;
-    return undefined;
+    await this.validateDirectItem(root, itemName, { strict: !!options.strict, json: !!options.json });
   }
 
   /**
@@ -208,49 +175,36 @@ export class ValidateCommand {
     const choice = await select({
       message: 'What would you like to validate?',
       choices: [
-        { name: 'All (changes + specs)', value: 'all' },
         { name: 'All changes', value: 'changes' },
-        { name: 'All specs', value: 'specs' },
-        { name: 'Pick a specific change or spec', value: 'one' },
+        { name: 'Pick a specific change', value: 'one' },
       ],
     });
 
-    if (choice === 'all') return this.runBulkValidation(root, { changes: true, specs: true }, opts);
-    if (choice === 'changes') return this.runBulkValidation(root, { changes: true, specs: false }, opts);
-    if (choice === 'specs') return this.runBulkValidation(root, { changes: false, specs: true }, opts);
+    if (choice === 'changes') return this.runBulkValidation(root, { changes: true }, opts);
 
-    // one
-    const [changes, specs] = await Promise.all([this.listChangeIds(root), getSpecIds(root.path)]);
-    const items: { name: string; value: { type: ItemType; id: string } }[] = [];
-    items.push(...changes.map(id => ({ name: `change/${id}`, value: { type: 'change' as const, id } })));
-    items.push(...specs.map(id => ({ name: `spec/${id}`, value: { type: 'spec' as const, id } })));
-    if (items.length === 0) {
+    const changes = await this.listChangeIds(root);
+    if (changes.length === 0) {
       console.error('No items found to validate.');
       process.exitCode = 1;
       return;
     }
-    const picked = await select<{ type: ItemType; id: string }>({ message: 'Pick an item', choices: items });
-    await this.validateByType(root, picked.type, picked.id, opts);
+    const picked = await select<string>({ message: 'Pick a change', choices: changes.map(id => ({ name: id, value: id })) });
+    await this.validateByType(root, 'change', picked, opts);
   }
 
   private printNonInteractiveHint(root: ResolvedOpenSpecRoot): void {
     console.error('Nothing to validate. Try one of:');
     console.error(`  ${withStoreFlag(root, 'openspec validate --all')}`);
     console.error(`  ${withStoreFlag(root, 'openspec validate --changes')}`);
-    console.error(`  ${withStoreFlag(root, 'openspec validate --specs')}`);
     console.error(`  ${withStoreFlag(root, 'openspec validate <item-name>')}`);
     console.error('Or run in an interactive terminal.');
   }
 
-  private async validateDirectItem(root: ResolvedOpenSpecRoot, itemName: string, opts: { typeOverride?: ItemType; strict: boolean; json: boolean }): Promise<void> {
-    const [changes, specs] = await Promise.all([this.listChangeIds(root), getSpecIds(root.path)]);
-    const isChange = changes.includes(itemName);
-    const isSpec = specs.includes(itemName);
+  private async validateDirectItem(root: ResolvedOpenSpecRoot, itemName: string, opts: { strict: boolean; json: boolean }): Promise<void> {
+    const changes = await this.listChangeIds(root);
 
-    const type = opts.typeOverride ?? (isChange ? 'change' : isSpec ? 'spec' : undefined);
-
-    if (!type) {
-      const suggestions = nearestMatches(itemName, [...changes, ...specs]);
+    if (!changes.includes(itemName)) {
+      const suggestions = nearestMatches(itemName, changes);
       const message = suggestions.length
         ? `Unknown item '${itemName}'. Did you mean: ${suggestions.join(', ')}?`
         : `Unknown item '${itemName}'.`;
@@ -269,46 +223,14 @@ export class ValidateCommand {
       return;
     }
 
-    if (!opts.typeOverride && isChange && isSpec) {
-      if (opts.json) {
-        console.log(
-          JSON.stringify(
-            {
-              status: [
-                {
-                  severity: 'error',
-                  code: 'ambiguous_item',
-                  message: `Ambiguous item '${itemName}' matches both a change and a spec.`,
-                  fix: 'Pass --type change|spec.',
-                },
-              ],
-            },
-            null,
-            2
-          )
-        );
-        process.exitCode = 1;
-        return;
-      }
-      console.error(`Ambiguous item '${itemName}' matches both a change and a spec.`);
-      // The noun-form commands are cwd-based and cannot reach a selected store.
-      if (isStoreSelectedRoot(root)) {
-        console.error('Pass --type change|spec.');
-      } else {
-        console.error('Pass --type change|spec, or use: openspec change validate / openspec spec validate');
-      }
-      process.exitCode = 1;
-      return;
-    }
-
-    await this.validateByType(root, type, itemName, opts);
+    await this.validateByType(root, 'change', itemName, opts);
   }
 
   /**
-   * A namespace folder wrapping nested change directories has no deltas of its
-   * own and never will. The usual "add a delta spec" error points the author at
-   * a directory that is not the change, so the nesting is reported instead
-   * (#1846). Returns undefined for every ordinary change.
+   * A namespace folder wrapping nested change directories has no artifacts of
+   * its own and never will, so the nesting is reported instead of a generic
+   * error that points at a directory that is not the change (#1846). Returns
+   * undefined for every ordinary change.
    */
   private async nestedChangeReport(
     root: ResolvedOpenSpecRoot,
@@ -323,19 +245,8 @@ export class ValidateCommand {
   }
 
   private async validateByType(root: ResolvedOpenSpecRoot, type: ItemType, id: string, opts: { strict: boolean; json: boolean }): Promise<void> {
-    // `--type` skips the membership check above, so the name still has to be
-    // guarded before it is joined onto a directory. `show` already rejects a
-    // traversing id.
-    //
-    // Spec ids are nested (`specs/<area>/<capability>/spec.md`, #1353), so the
-    // guard runs per segment - rejecting the whole id for containing a `/`
-    // would break every nested capability, including the hint that
-    // `validate --specs` prints. Change names are flat, so they keep the
-    // whole-value check.
-    const nameProblem =
-      type === 'change'
-        ? folderStyleNameProblem(id, 'Change name')
-        : (id.split('/').map((segment) => folderStyleNameProblem(segment, 'Spec id')).find(Boolean) ?? null);
+    // The name still has to be guarded before it is joined onto a directory.
+    const nameProblem = folderStyleNameProblem(id, 'Change name');
     if (nameProblem) {
       if (opts.json) {
         console.log(
@@ -352,30 +263,17 @@ export class ValidateCommand {
       return;
     }
     const validator = new Validator(opts.strict);
-    if (type === 'change') {
-      const changeDir = path.join(root.changesDir, id);
-      const start = Date.now();
-      const nestedReport = await this.nestedChangeReport(root, id);
-      if (nestedReport) {
-        this.printReport('change', id, nestedReport, Date.now() - start, opts.json, root);
-        process.exitCode = 1;
-        return;
-      }
-      const report = await validator.validateChangeDeltaSpecs(changeDir, {
-        mainSpecsDir: root.specsDir,
-        projectRoot: root.path,
-      });
-      const durationMs = Date.now() - start;
-      this.printReport('change', id, report, durationMs, opts.json, root);
-      // Non-zero exit if invalid (keeps enriched output test semantics)
-      process.exitCode = report.valid ? 0 : 1;
+    const changeDir = path.join(root.changesDir, id);
+    const start = Date.now();
+    const nestedReport = await this.nestedChangeReport(root, id);
+    if (nestedReport) {
+      this.printReport(type, id, nestedReport, Date.now() - start, opts.json, root);
+      process.exitCode = 1;
       return;
     }
-    const file = path.join(root.specsDir, id, 'spec.md');
-    const start = Date.now();
-    const report = await validator.validateSpec(file);
+    const report = await validator.validateChange(changeDir, { projectRoot: root.path });
     const durationMs = Date.now() - start;
-    this.printReport('spec', id, report, durationMs, opts.json, root);
+    this.printReport(type, id, report, durationMs, opts.json, root);
     process.exitCode = report.valid ? 0 : 1;
   }
 
@@ -386,9 +284,9 @@ export class ValidateCommand {
       return;
     }
     if (report.valid) {
-      console.log(`${type === 'change' ? 'Change' : 'Specification'} '${id}' is valid`);
+      console.log(`Change '${id}' is valid`);
     } else {
-      console.error(`${type === 'change' ? 'Change' : 'Specification'} '${id}' has issues`);
+      console.error(`Change '${id}' has issues`);
     }
     for (const issue of report.issues) {
       const prefix = issue.level === 'ERROR' ? '✗' : issue.level === 'WARNING' ? '⚠' : 'ℹ';
@@ -401,36 +299,16 @@ export class ValidateCommand {
 
   private printNextSteps(type: ItemType, id: string, root: ResolvedOpenSpecRoot, issues: Array<{ message: string }> = []): void {
     const bullets: string[] = [];
-    // The delta-authoring bullets contradict a marker-related error ("add
-    // deltas" vs "remove skip_specs or the files"), so branch on the exact
-    // marker messages - the generic no-deltas guidance also mentions
-    // skip_specs, which must not trigger this.
-    const conflictIssue = issues.some(i =>
-      i.message.includes(VALIDATION_MESSAGES.CHANGE_SKIP_SPECS_CONFLICT)
-    );
-    const invalidMarkerIssue = issues.some(i =>
-      i.message.includes(VALIDATION_MESSAGES.CHANGE_SKIP_SPECS_INVALID_METADATA)
-    );
-    // A namespace folder has no deltas to author, so the delta-authoring
-    // bullets below would point at a directory that is not the change (#1846).
+    // A namespace folder is not a change, so the proposal bullets below would
+    // point at a directory that cannot hold one (#1846).
     const nestedIssue = issues.some(i => i.message.includes(NESTED_CHANGE_ISSUE_MARKER));
-    if (type === 'change' && nestedIssue) {
+    if (nestedIssue) {
       bullets.push('- Move each nested change directly under openspec/changes/, folding the namespace into its name');
-      bullets.push('- Only specs may be nested by domain; change directories are always flat');
-    } else if (type === 'change' && conflictIssue) {
-      bullets.push('- This change declares skip_specs (no spec deltas): delete the files under specs/, or remove skip_specs from .openspec.yaml if requirements do change');
-      bullets.push('- skip_specs is only honored when .openspec.yaml is valid change metadata (schema: <name> naming a known schema is required)');
-    } else if (type === 'change' && invalidMarkerIssue) {
-      bullets.push('- Fix .openspec.yaml so the skip_specs marker can be honored (schema: <name> naming a known schema is required)');
-      bullets.push('- Or remove skip_specs from .openspec.yaml and add delta specs instead');
-    } else if (type === 'change') {
-      bullets.push('- Ensure change has deltas in specs/: use headers ## ADDED/MODIFIED/REMOVED/RENAMED Requirements');
-      bullets.push('- Each requirement MUST include at least one #### Scenario: block');
-      bullets.push(`- Debug parsed deltas: ${withStoreFlag(root, `openspec show ${id} --json --deltas-only`)}`);
+      bullets.push('- Change directories are always flat');
     } else {
-      bullets.push('- Ensure spec includes ## Purpose and ## Requirements sections');
-      bullets.push('- Each requirement MUST include at least one #### Scenario: block');
-      bullets.push('- Re-run with --json to see structured report');
+      bullets.push('- Add a "## Scenarios" section to proposal.md: one "### Scenario: <name>" per behavior, with "- **WHEN**" and "- **THEN**" bullets');
+      bullets.push('- Each task MUST be a checkbox: "- [ ] 1.1 Task description"');
+      bullets.push(`- Re-run with --json to see the structured report: ${withStoreFlag(root, `openspec validate ${id} --json`)}`);
     }
     console.error('Next steps:');
     bullets.forEach(b => console.error(`  ${b}`));
@@ -454,7 +332,7 @@ export class ValidateCommand {
     }
     const totals = findings.summary.totals;
     console.log(`Totals: ${totals.passed} passed, ${totals.failed} failed (${totals.items} items)`);
-    if (scope !== 'archived') this.printBulkDetails(full.items, root);
+    this.printBulkDetails(full.items, root);
   }
 
   private printBulkDetails(results: BulkItemResult[], root: ResolvedOpenSpecRoot): void {
@@ -463,22 +341,17 @@ export class ValidateCommand {
       console.log(`Details: ${withStoreFlag(root, 'openspec lifecycle actions')}`);
     } else if (firstFailure) {
       const storeFlag = isStoreSelectedRoot(root) ? ` --store ${root.storeId}` : '';
-      console.log(
-        `Details: openspec validate ${firstFailure.id} --type ${firstFailure.type}${storeFlag}`
-      );
+      console.log(`Details: openspec validate ${firstFailure.id}${storeFlag}`);
     }
   }
 
-  private async runBulkValidation(root: ResolvedOpenSpecRoot, scope: { changes: boolean; specs: boolean; config?: boolean }, opts: { strict: boolean; json: boolean; concurrency?: string; noInteractive?: boolean; findingsScope?: BulkScope }): Promise<void> {
+  private async runBulkValidation(root: ResolvedOpenSpecRoot, scope: { changes: boolean; config?: boolean }, opts: { strict: boolean; json: boolean; concurrency?: string; noInteractive?: boolean; findingsScope?: BulkScope }): Promise<void> {
     let spinner: Ora | undefined;
     if (!opts.json && isInteractive(opts) && canRenderSpinner()) {
       const { default: ora } = await import('ora');
       spinner = ora('Validating...').start();
     }
-    const [changeIds, specIds] = await Promise.all([
-      scope.changes ? this.listChangeIds(root) : Promise.resolve<string[]>([]),
-      scope.specs ? getSpecIds(root.path) : Promise.resolve<string[]>([]),
-    ]);
+    const changeIds = scope.changes ? await this.listChangeIds(root) : [];
 
     const DEFAULT_CONCURRENCY = 6;
     const maxSuggestions = 5; // used by nearestMatches
@@ -500,16 +373,13 @@ export class ValidateCommand {
             durationMs: Date.now() - start,
           };
         }
-        const report = await validator.validateChangeDeltaSpecs(changeDir, {
-          mainSpecsDir: root.specsDir,
-          projectRoot: root.path,
-        });
+        const report = await validator.validateChange(changeDir, { projectRoot: root.path });
         const durationMs = Date.now() - start;
         return { id, type: 'change' as const, valid: report.valid, issues: report.issues, durationMs };
       });
     }
     // Strict lifecycle config is checked by --all only, so a lifecycle typo
-    // never blocks --specs, --changes, or single-item validation.
+    // never blocks --changes or single-item validation.
     const lifecycle = scope.config ? readLifecycleConfigForRoot(root) : { status: 'unconfigured' as const };
     const configResults: BulkItemResult[] = lifecycle.status === 'unconfigured' ? [] : [{
       id: 'lifecycle',
@@ -520,16 +390,6 @@ export class ValidateCommand {
         : [],
       durationMs: 0,
     }];
-    for (const id of specIds) {
-      queue.push(async () => {
-        const start = Date.now();
-        const file = path.join(root.specsDir, id, 'spec.md');
-        const report = await validator.validateSpec(file);
-        const durationMs = Date.now() - start;
-        return { id, type: 'spec' as const, valid: report.valid, issues: report.issues, durationMs };
-      });
-    }
-
     if (queue.length === 0 && configResults.length === 0) {
       spinner?.stop();
 
@@ -537,7 +397,6 @@ export class ValidateCommand {
         totals: { items: 0, passed: 0, failed: 0 },
         byType: {
           ...(scope.changes ? { change: { items: 0, passed: 0, failed: 0 } } : {}),
-          ...(scope.specs ? { spec: { items: 0, passed: 0, failed: 0 } } : {}),
         },
       } as const;
 
@@ -575,7 +434,7 @@ export class ValidateCommand {
             })
             .catch((error: any) => {
               const message = error?.message || 'Unknown error';
-              const res: BulkItemResult = { id: getPlannedId(currentIndex, changeIds, specIds) ?? 'unknown', type: getPlannedType(currentIndex, changeIds, specIds) ?? 'change', valid: false, issues: [{ level: 'ERROR', path: 'file', message }], durationMs: 0 };
+              const res: BulkItemResult = { id: changeIds[currentIndex] ?? 'unknown', type: 'change' as const, valid: false, issues: [{ level: 'ERROR', path: 'file', message }], durationMs: 0 };
               results.push(res);
               failed++;
             })
@@ -600,7 +459,6 @@ export class ValidateCommand {
       totals: { items: results.length, passed, failed },
       byType: {
         ...(scope.changes ? { change: summarizeType(results, 'change') } : {}),
-        ...(scope.specs ? { spec: summarizeType(results, 'spec') } : {}),
         ...(configResults.length > 0 ? { config: summarizeType(results, 'config') } : {}),
       },
     } as const;
@@ -625,140 +483,6 @@ export class ValidateCommand {
 
     process.exitCode = failed > 0 ? 1 : 0;
   }
-
-  /**
-   * Lists archived change ids from the resolved root's archive directory,
-   * mirroring `getArchivedChangeIds` but store-aware (uses `root.archiveDir`
-   * rather than a cwd-relative path). Directories only, hidden entries skipped.
-   *
-   * Only a missing archive directory (ENOENT) is an empty list; a permission
-   * error, an I/O error, or an `archive` path that is a file (ENOTDIR) is a real
-   * failure and must not read as "no archived changes" — that would let a
-   * pre-commit lint pass without inspecting anything (#205).
-   */
-  private async listArchivedChangeIds(root: ResolvedOpenSpecRoot): Promise<string[]> {
-    try {
-      const entries = await fs.readdir(root.archiveDir, { withFileTypes: true });
-      return entries
-        .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
-        .map((entry) => entry.name)
-        .sort();
-    } catch (error: any) {
-      if (error?.code === 'ENOENT') return [];
-      throw error;
-    }
-  }
-
-  /**
-   * Validates that every archived change has all of its tasks completed.
-   *
-   * An archived change is expected to be finished; an archived change with
-   * unchecked tasks is a real integrity problem the normal validate flow never
-   * surfaces, because active-change discovery excludes the archive directory
-   * (#205). Reuses the same task-progress counting `status`, `list`, and
-   * `archive` rely on, so what counts as a task never forks. Changes with no
-   * tasks pass (nothing to complete).
-   */
-  private async runArchivedTaskValidation(
-    root: ResolvedOpenSpecRoot,
-    opts: { json: boolean; noInteractive?: boolean; findingsScope?: BulkScope }
-  ): Promise<void> {
-    // List first (may throw on a real archive-read failure), then start the
-    // spinner so a thrown error never leaves a spinner spinning.
-    const ids = await this.listArchivedChangeIds(root);
-    let spinner: Ora | undefined;
-    if (!opts.json && isInteractive(opts) && canRenderSpinner()) {
-      const { default: ora } = await import('ora');
-      spinner = ora('Validating archived changes...').start();
-    }
-
-    // The archive is append-only and can hold thousands of changes; a single
-    // run resolves them all under one constant projectRoot (root.path), so
-    // memoize the schema→glob lookup to avoid re-parsing the same schema.yaml
-    // once per change. The loop is intentionally sequential: the per-change work
-    // is dominated by synchronous schema/config resolution, which a promise pool
-    // cannot overlap on Node's single thread — a pool would add complexity for
-    // no real gain here.
-    const schemaGlobCache: SchemaGlobCache = new Map();
-    const results: BulkItemResult[] = [];
-    let passed = 0;
-    let failed = 0;
-    for (const id of ids) {
-      const start = Date.now();
-      const issues: BulkItemResult['issues'] = [];
-      try {
-        // The explicit root.path override is load-bearing: an archived change
-        // lives one directory deeper (changes/archive/<id>), so the default
-        // "../../.." projectRoot derivation would be wrong without it.
-        const progress = await getTaskProgressDetailForChange(root.archiveDir, id, root.path, schemaGlobCache);
-        // A tasks file that exists but cannot be read must fail loudly, not be
-        // silently counted as "no tasks" and pass. Report one issue per file,
-        // pathed like every other validate issue (POSIX, root-relative).
-        for (const file of progress.unreadable) {
-          issues.push({
-            level: 'ERROR',
-            path: FileSystemUtils.toPosixPath(path.relative(root.path, file)),
-            message: 'could not read task file',
-          });
-        }
-        const incomplete = Math.max(progress.total - progress.completed, 0);
-        if (incomplete > 0) {
-          issues.push({
-            level: 'ERROR',
-            path: 'tasks.md',
-            message: `${incomplete} incomplete task${incomplete === 1 ? '' : 's'} (${progress.completed}/${progress.total} completed)`,
-          });
-        }
-      } catch (error: any) {
-        issues.push({ level: 'ERROR', path: 'tasks.md', message: error?.message || 'Unknown error' });
-      }
-      const valid = issues.length === 0;
-      if (valid) passed++; else failed++;
-      results.push({ id, type: 'change', valid, issues, durationMs: Date.now() - start });
-    }
-
-    spinner?.stop();
-
-    const summary = {
-      totals: { items: results.length, passed, failed },
-      byType: { change: summarizeType(results, 'change') },
-    } as const;
-
-    if (opts.findingsScope) {
-      this.printFindingsReport({ items: results, summary, root: toRootOutput(root) }, opts.findingsScope, opts.json, root);
-      process.exitCode = failed > 0 ? 1 : 0;
-      return;
-    }
-
-    if (opts.json) {
-      const out = { items: results, summary, version: '1.0', root: toRootOutput(root) };
-      console.log(JSON.stringify(out, null, 2));
-      process.exitCode = failed > 0 ? 1 : 0;
-      return;
-    }
-
-    if (results.length === 0) {
-      console.log('No archived changes found.');
-      process.exitCode = 0;
-      return;
-    }
-
-    // Use the same `<type>/<id>` prefix bulk validation prints, so the plain
-    // output maps to the JSON `type` ('change') and stays greppable the same way.
-    for (const res of results) {
-      if (res.valid) {
-        console.log(`✓ change/${res.id}`);
-      } else {
-        console.error(`✗ change/${res.id}`);
-        for (const issue of res.issues) {
-          const prefix = issue.level === 'ERROR' ? '✗' : issue.level === 'WARNING' ? '⚠' : 'ℹ';
-          console.error(`  ${prefix} ${issue.message}`);
-        }
-      }
-    }
-    console.log(`Totals: ${summary.totals.passed} passed, ${summary.totals.failed} failed (${summary.totals.items} items)`);
-    process.exitCode = failed > 0 ? 1 : 0;
-  }
 }
 
 function summarizeType(results: BulkItemResult[], type: BulkItemType) {
@@ -774,19 +498,4 @@ function normalizeConcurrency(value?: string): number | undefined {
   const n = parseInt(value, 10);
   if (Number.isNaN(n) || n <= 0) return undefined;
   return n;
-}
-
-function getPlannedId(index: number, changeIds: string[], specIds: string[]): string | undefined {
-  const totalChanges = changeIds.length;
-  if (index < totalChanges) return changeIds[index];
-  const specIndex = index - totalChanges;
-  return specIds[specIndex];
-}
-
-function getPlannedType(index: number, changeIds: string[], specIds: string[]): ItemType | undefined {
-  const totalChanges = changeIds.length;
-  if (index < totalChanges) return 'change';
-  const specIndex = index - totalChanges;
-  if (specIndex >= 0 && specIndex < specIds.length) return 'spec';
-  return undefined;
 }

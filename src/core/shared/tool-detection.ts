@@ -44,12 +44,13 @@ export const COMMAND_IDS = [
   'apply',
   'update',
   'ff',
-  'sync',
-  'archive',
-  'bulk-archive',
   'verify',
   'onboard',
   'propose',
+  // Removed commands. Kept so cleanup still finds their old files.
+  'sync',
+  'archive',
+  'bulk-archive',
 ] as const;
 
 export type CommandId = (typeof COMMAND_IDS)[number];

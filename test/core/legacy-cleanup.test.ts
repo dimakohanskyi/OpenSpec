@@ -1319,7 +1319,7 @@ ${OPENSPEC_MARKERS.end}`);
       const hint = formatProjectMdMigrationHint();
       expect(hint).toContain('Keep context concise');
       expect(hint).toContain('only project-wide');
-      expect(hint).toContain('artifact creation, apply, and archive');
+      expect(hint).toContain('artifact creation and apply');
       expect(hint).toContain('rules for the matching artifacts');
       expect(hint).toContain('matching operations entry');
       expect(hint).toContain('Leave out generic');
@@ -1361,7 +1361,7 @@ ${OPENSPEC_MARKERS.end}`);
       expect(LEGACY_SLASH_COMMAND_PATHS['kilocode']).toEqual({
         type: 'files',
         pattern: [
-          ...ALL_WORKFLOWS.map(workflow => `.kilocode/workflows/opsx-${workflow}.md`),
+          ...[...ALL_WORKFLOWS, 'sync', 'archive', 'bulk-archive'].map(workflow => `.kilocode/workflows/opsx-${workflow}.md`),
           '.kilocode/workflows/openspec-proposal.md',
           '.kilocode/workflows/openspec-apply.md',
           '.kilocode/workflows/openspec-archive.md',

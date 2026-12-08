@@ -44,7 +44,6 @@ describe('ChangeCommand.list', () => {
         const item = parsed[0];
         expect(item).toHaveProperty('id');
         expect(item).toHaveProperty('title');
-        expect(item).toHaveProperty('deltaCount');
         expect(item).toHaveProperty('taskStatus');
         expect(item.taskStatus).toHaveProperty('total');
         expect(item.taskStatus).toHaveProperty('completed');
@@ -68,7 +67,6 @@ describe('ChangeCommand.list', () => {
       await cmd.list({ long: true });
       const longOut = logs.join('\n');
       expect(longOut).toMatch(/:\s/);
-      expect(longOut).toMatch(/\[deltas\s\d+\]/);
     } finally {
       console.log = origLog;
     }
@@ -129,7 +127,6 @@ describe('ChangeCommand.list with a change that has no proposal.md', () => {
     expect(parsed[0]).toMatchObject({
       id: 'scaffolded',
       title: 'scaffolded',
-      deltaCount: 0,
       taskStatus: { total: 2, completed: 1 },
     });
   });

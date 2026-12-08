@@ -29,7 +29,7 @@ describe('OpenSpec root helper', () => {
 
   function createHealthyRoot(root: string, configName = 'config.yaml'): void {
     fs.mkdirSync(path.join(root, 'openspec', 'specs'), { recursive: true });
-    fs.mkdirSync(path.join(root, 'openspec', 'changes', 'archive'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'openspec', 'changes'), { recursive: true });
     fs.writeFileSync(path.join(root, 'openspec', configName), `schema: ${DEFAULT_OPENSPEC_SCHEMA}\n`);
   }
 
@@ -115,7 +115,6 @@ describe('OpenSpec root helper', () => {
       'openspec/',
       'openspec/specs/',
       'openspec/changes/',
-      'openspec/changes/archive/',
       'openspec/config.yaml',
     ]);
     expect(result.inspection.healthy).toBe(true);
@@ -149,14 +148,12 @@ describe('OpenSpec root helper', () => {
 
     expect(result.createdArtifacts).toEqual([
       'openspec/specs/.gitkeep',
-      'openspec/changes/archive/.gitkeep',
     ]);
     expect((await ensureOpenSpecRoot(root, { anchorEmptyDirectories: true })).createdPaths).toEqual([]);
 
     await rollbackCreatedPaths(result.createdPaths);
 
     expect(fs.readdirSync(path.join(root, 'openspec', 'specs'))).toEqual([]);
-    expect(fs.readdirSync(path.join(root, 'openspec', 'changes', 'archive'))).toEqual([]);
   });
 
   it.each(['file', 'directory', 'symlink'] as const)(
@@ -177,7 +174,7 @@ describe('OpenSpec root helper', () => {
 
       const result = await ensureOpenSpecRoot(root, { anchorEmptyDirectories: true });
 
-      expect(result.createdArtifacts).toEqual(['openspec/changes/archive/.gitkeep']);
+      expect(result.createdArtifacts).toEqual([]);
       if (kind === 'file') expect(fs.readFileSync(marker, 'utf-8')).toBe('keep me');
       if (kind === 'directory') expect(fs.lstatSync(marker).isDirectory()).toBe(true);
       if (kind === 'symlink') expect(fs.lstatSync(marker).isSymbolicLink()).toBe(true);

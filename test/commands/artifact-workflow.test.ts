@@ -83,7 +83,7 @@ describe('artifact-workflow CLI commands', () => {
       const result = await runCLI(['status', '--change', 'scaffolded-change'], { cwd: tempDir });
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain('scaffolded-change');
-      expect(result.stdout).toContain('0/4 artifacts complete');
+      expect(result.stdout).toContain('0/3 artifacts complete');
     });
 
     it('shows status for a change with proposal only', async () => {
@@ -94,7 +94,7 @@ describe('artifact-workflow CLI commands', () => {
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain('minimal-change');
       expect(result.stdout).toContain('spec-driven');
-      expect(result.stdout).toContain('1/4 artifacts complete');
+      expect(result.stdout).toContain('1/3 artifacts complete');
     });
 
     it('shows status for a change with proposal and design', async () => {
@@ -102,7 +102,7 @@ describe('artifact-workflow CLI commands', () => {
 
       const result = await runCLI(['status', '--change', 'partial-change'], { cwd: tempDir });
       expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('2/4 artifacts complete');
+      expect(result.stdout).toContain('2/3 artifacts complete');
       expect(result.stdout).toContain('[x]');
     });
 
@@ -121,7 +121,7 @@ describe('artifact-workflow CLI commands', () => {
       expect(json.isPlanningComplete).toBe(false);
       expect(json.isComplete).toBe(false);
       expect(Array.isArray(json.artifacts)).toBe(true);
-      expect(json.artifacts).toHaveLength(4);
+      expect(json.artifacts).toHaveLength(3);
 
       const proposalArtifact = json.artifacts.find((a: any) => a.id === 'proposal');
       expect(proposalArtifact.status).toBe('done');
@@ -155,19 +155,6 @@ describe('artifact-workflow CLI commands', () => {
       ]);
     });
 
-    it('recommends specs before design for a proposal-only change', async () => {
-      await createTestChange('order-change');
-
-      const result = await runCLI(['status', '--change', 'order-change', '--json'], {
-        cwd: tempDir,
-      });
-      expect(result.exitCode).toBe(0);
-
-      const json = JSON.parse(result.stdout);
-      expect(json.artifacts.map((a: any) => a.id)).toEqual(['proposal', 'specs', 'design', 'tasks']);
-      expect(json.nextSteps[0]).toContain('openspec instructions specs');
-    });
-
     // #906: the text surface reported state and no verb, so someone resuming a
     // change - after a lost session, or on a change they did not start - had to
     // already know which command comes next. The command is now printed.
@@ -190,7 +177,7 @@ describe('artifact-workflow CLI commands', () => {
 
         expect(result.exitCode).toBe(0);
         expect(lastLine(result)).toBe(
-          'Next: openspec instructions specs --change "resume-planning" --json'
+          'Next: openspec instructions design --change "resume-planning" --json'
         );
       });
 
@@ -258,25 +245,6 @@ describe('artifact-workflow CLI commands', () => {
         );
       });
 
-      it('never points at a skipped artifact', async () => {
-        const changeDir = await createTestChange('skip-next-step', ['proposal']);
-        await fs.writeFile(
-          path.join(changeDir, '.openspec.yaml'),
-          'schema: spec-driven\nskip_specs: true\n'
-        );
-
-        const result = await runCLI(['status', '--change', 'skip-next-step'], { cwd: tempDir });
-
-        expect(result.exitCode).toBe(0);
-        // A skipped artifact satisfies its dependents but must never be
-        // created, so naming it would send the author to write a file the
-        // change forbids.
-        expect(result.stdout).toContain('[~] specs');
-        expect(lastLine(result)).toBe(
-          'Next: openspec instructions design --change "skip-next-step" --json'
-        );
-      });
-
       it('stays out of the JSON payload', async () => {
         await createTestChange('json-clean');
 
@@ -315,7 +283,7 @@ describe('artifact-workflow CLI commands', () => {
 
       const result = await runCLI(['status', '--change', 'complete-change'], { cwd: tempDir });
       expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('4/4 artifacts complete');
+      expect(result.stdout).toContain('3/3 artifacts complete');
       expect(result.stdout).toContain('All planning artifacts complete!');
       expect(result.stdout).not.toContain('All artifacts complete!');
     });
@@ -344,42 +312,6 @@ describe('artifact-workflow CLI commands', () => {
       expect(status.nextSteps[0]).not.toContain('before implementation');
       expect(apply.state).toBe('ready');
       expect(apply.progress.remaining).toBe(1);
-    });
-
-    it('reports skipped planning artifacts as complete without creating them', async () => {
-      const changeDir = await createTestChange('skip-specs-change', [
-        'proposal',
-        'design',
-        'tasks',
-      ]);
-      await fs.writeFile(
-        path.join(changeDir, '.openspec.yaml'),
-        'schema: spec-driven\nskip_specs: true\n'
-      );
-
-      const result = await runCLI(['status', '--change', 'skip-specs-change', '--json'], {
-        cwd: tempDir,
-      });
-
-      expect(result.exitCode).toBe(0);
-      const status = JSON.parse(result.stdout);
-      expect(status.isPlanningComplete).toBe(true);
-      expect(status.isComplete).toBe(status.isPlanningComplete);
-      expect(status.artifacts.find((artifact: any) => artifact.id === 'specs')?.status).toBe(
-        'skipped'
-      );
-      expect(status.artifactPaths.specs.existingOutputPaths).toEqual([]);
-      const instructionsResult = await runCLI(
-        ['instructions', 'specs', '--change', 'skip-specs-change', '--json'],
-        { cwd: tempDir }
-      );
-      expect(instructionsResult.exitCode).toBe(0);
-      expect(JSON.parse(instructionsResult.stdout)).toMatchObject({
-        skipped: true,
-        existingOutputPaths: [],
-        warning: expect.stringContaining('Do not create spec files'),
-      });
-      await expect(fs.stat(path.join(changeDir, 'specs'))).rejects.toMatchObject({ code: 'ENOENT' });
     });
 
     it('exits gracefully when no changes exist', async () => {
@@ -484,7 +416,7 @@ describe('artifact-workflow CLI commands', () => {
       });
       expect(result.exitCode).toBe(0);
       expect(result.stdout).toContain('2026-07-04-voice-copilot-v1');
-      expect(result.stdout).toContain('2/4 artifacts complete');
+      expect(result.stdout).toContain('2/3 artifacts complete');
     });
   });
 
@@ -700,7 +632,6 @@ rules:
       expect(result.stdout).toContain('Schema: spec-driven');
       expect(result.stdout).toContain('proposal:');
       expect(result.stdout).toContain('design:');
-      expect(result.stdout).toContain('specs:');
       expect(result.stdout).toContain('tasks:');
     });
 
@@ -744,52 +675,6 @@ rules:
 
       const metadata = await fs.readFile(path.join(changeDir, '.openspec.yaml'), 'utf-8');
       expect(metadata).not.toContain('skip_specs');
-    });
-
-    it('marks changes as skip_specs when their schema cannot generate specs', async () => {
-      const schemaDir = path.join(tempDir, 'openspec', 'schemas', 'no-specs');
-      await fs.mkdir(path.join(schemaDir, 'templates'), { recursive: true });
-      await fs.writeFile(
-        path.join(schemaDir, 'schema.yaml'),
-        `name: no-specs
-version: 1
-artifacts:
-  - id: proposal
-    generates: proposal.md
-    description: Proposal
-    template: proposal.md
-    requires: []
-  - id: tasks
-    generates: tasks.md
-    description: Tasks
-    template: tasks.md
-    requires: [proposal]
-apply:
-  requires: [tasks]
-  tracks: tasks.md
-`
-      );
-      await fs.writeFile(path.join(schemaDir, 'templates', 'proposal.md'), '# Proposal\n');
-      await fs.writeFile(path.join(schemaDir, 'templates', 'tasks.md'), '# Tasks\n');
-      await fs.writeFile(
-        path.join(tempDir, 'openspec', 'config.yaml'),
-        'schema: no-specs\n'
-      );
-
-      const result = await runCLI(['new', 'change', 'no-spec-change'], { cwd: tempDir });
-      expect(result.exitCode).toBe(0);
-
-      const metadata = await fs.readFile(
-        path.join(changesDir, 'no-spec-change', '.openspec.yaml'),
-        'utf-8'
-      );
-      expect(metadata).toContain('skip_specs: true');
-
-      const validation = await runCLI(
-        ['validate', 'no-spec-change', '--type', 'change'],
-        { cwd: tempDir }
-      );
-      expect(validation.exitCode).toBe(0);
     });
 
     it('does not mark spec-producing schemas that use Windows separators', async () => {
@@ -843,7 +728,7 @@ The system SHALL support the example behavior.
       expect(status.exitCode).toBe(0);
       expect(JSON.parse(status.stdout).artifacts[0].status).toBe('done');
 
-      const validation = await runCLI(['validate', changeName, '--type', 'change'], {
+      const validation = await runCLI(['validate', changeName], {
         cwd: tempDir,
       });
       expect(validation.exitCode).toBe(0);
@@ -976,14 +861,12 @@ operations:
 
       const json = JSON.parse(result.stdout);
       const expectedProposalPath = canonical(path.join(changesDir, 'json-apply', 'proposal.md'));
-      const expectedSpecPath = canonical(path.join(changesDir, 'json-apply', 'specs', 'test-spec.md'));
       expect(json.changeName).toBe('json-apply');
       expect(json.schemaName).toBe('spec-driven');
       expect(json.state).toBe('ready');
       expect(json.contextFiles).toBeDefined();
       expect(typeof json.contextFiles).toBe('object');
       expect(json.contextFiles.proposal).toEqual([expectedProposalPath]);
-      expect(json.contextFiles.specs).toEqual([expectedSpecPath]);
     });
 
     it('returns current context and matching apply guidance as separate JSON fields', async () => {
@@ -999,9 +882,6 @@ operations:
   apply:
     guidance:
       - Apply guidance
-  archive:
-    guidance:
-      - Archive guidance
 `
       );
       await createTestChange('apply-inputs', ['proposal', 'design', 'specs', 'tasks']);
@@ -1383,183 +1263,6 @@ artifacts:
       expect(json.schemaName).toBe('no-apply-full');
       expect(json.state).toBe('ready');
       expect(json.instruction).toContain('All required artifacts complete');
-    });
-  });
-
-  describe('instructions archive command', () => {
-    it('returns current archive context, guidance, and the root envelope in JSON', async () => {
-      await fs.writeFile(
-        path.join(tempDir, 'openspec', 'config.yaml'),
-        `schema: spec-driven
-context: Archive project context
-rules:
-  specs:
-    - Artifact-only rule
-operations:
-  apply:
-    guidance:
-      - Apply guidance
-  archive:
-    guidance:
-      - Archive guidance
-`
-      );
-      await createTestChange('archive-inputs', ['proposal', 'design', 'specs', 'tasks']);
-
-      const result = await runCLI(
-        ['instructions', 'archive', '--change', 'archive-inputs', '--json'],
-        { cwd: tempDir }
-      );
-
-      expect(result.exitCode).toBe(0);
-      expect(result.stderr).toBe('');
-      expect(JSON.parse(result.stdout)).toEqual({
-        changeName: 'archive-inputs',
-        context: 'Archive project context',
-        operationGuidance: ['Archive guidance'],
-        root: {
-          path: canonical(tempDir),
-          source: 'nearest',
-        },
-      });
-      expect(result.stdout).not.toContain('Apply guidance');
-      expect(result.stdout).not.toContain('Artifact-only rule');
-      expect(result.stdout).not.toContain('Perform the archive');
-    });
-
-    it('renders required context and advisory archive guidance as separate text sections', async () => {
-      await fs.writeFile(
-        path.join(tempDir, 'openspec', 'config.yaml'),
-        `schema: spec-driven
-context: Archive background
-operations:
-  archive:
-    guidance:
-      - Summarize the outcome
-`
-      );
-      await createTestChange('archive-text-inputs');
-
-      const result = await runCLI(
-        ['instructions', 'archive', '--change', 'archive-text-inputs'],
-        { cwd: tempDir }
-      );
-
-      expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('## Archive Inputs: archive-text-inputs');
-      expect(result.stdout).toContain('### Project Context (required instruction input)');
-      expect(result.stdout).toContain('Archive background');
-      expect(result.stdout).toContain('### Operation Guidance (advisory)');
-      expect(result.stdout).toContain('- Summarize the outcome');
-      expect(result.stdout).not.toContain('### Project Context (advisory)');
-    });
-
-    it('succeeds with valid empty inputs and omits optional JSON fields', async () => {
-      await fs.writeFile(
-        path.join(tempDir, 'openspec', 'config.yaml'),
-        'schema: spec-driven\n'
-      );
-      await createTestChange('archive-no-inputs');
-
-      const jsonResult = await runCLI(
-        ['instructions', 'archive', '--change', 'archive-no-inputs', '--json'],
-        { cwd: tempDir }
-      );
-      const textResult = await runCLI(
-        ['instructions', 'archive', '--change', 'archive-no-inputs'],
-        { cwd: tempDir }
-      );
-
-      expect(jsonResult.exitCode).toBe(0);
-      const json = JSON.parse(jsonResult.stdout);
-      expect(json.changeName).toBe('archive-no-inputs');
-      expect(json.context).toBeUndefined();
-      expect(json.operationGuidance).toBeUndefined();
-      expect(textResult.stdout).toContain(
-        'No project context or operation guidance configured.'
-      );
-    });
-
-    it('requires a change and rejects changes outside the selected root', async () => {
-      await createTestChange('available-change');
-
-      const missing = await runCLI(['instructions', 'archive', '--json'], {
-        cwd: tempDir,
-      });
-      const invalid = await runCLI(
-        ['instructions', 'archive', '--change', 'missing-change', '--json'],
-        { cwd: tempDir }
-      );
-
-      expect(missing.exitCode).toBe(1);
-      expect(JSON.parse(missing.stdout).status[0].message).toContain(
-        'Missing required option --change'
-      );
-      expect(invalid.exitCode).toBe(1);
-      expect(JSON.parse(invalid.stdout).status[0].message).toContain(
-        "Change 'missing-change' not found"
-      );
-    });
-
-    it('reads fresh archive inputs without mutating specs or the change', async () => {
-      const configPath = path.join(tempDir, 'openspec', 'config.yaml');
-      const changeDir = await createTestChange('archive-read-only', [
-        'proposal',
-        'design',
-        'specs',
-        'tasks',
-      ]);
-      const proposalPath = path.join(changeDir, 'proposal.md');
-      const proposalBefore = await fs.readFile(proposalPath, 'utf-8');
-      await fs.writeFile(
-        configPath,
-        `schema: spec-driven
-context: First archive context
-operations:
-  archive:
-    guidance:
-      - First archive guidance
-`
-      );
-
-      const first = await runCLI(
-        ['instructions', 'archive', '--change', 'archive-read-only', '--json'],
-        { cwd: tempDir }
-      );
-      await fs.writeFile(
-        configPath,
-        `schema: spec-driven
-context: Second archive context
-operations:
-  archive:
-    guidance:
-      - Second archive guidance
-`
-      );
-      const second = await runCLI(
-        ['instructions', 'archive', '--change', 'archive-read-only', '--json'],
-        { cwd: tempDir }
-      );
-
-      expect(JSON.parse(first.stdout)).toMatchObject({
-        context: 'First archive context',
-        operationGuidance: ['First archive guidance'],
-      });
-      expect(JSON.parse(second.stdout)).toMatchObject({
-        context: 'Second archive context',
-        operationGuidance: ['Second archive guidance'],
-      });
-      expect(await fs.readFile(proposalPath, 'utf-8')).toBe(proposalBefore);
-      expect(await fs.readdir(path.join(changeDir, 'specs'))).toEqual(['test-spec.md']);
-      expect(
-        await fs.readdir(path.join(tempDir, 'openspec', 'changes'))
-      ).toContain('archive-read-only');
-      expect(
-        await fs
-          .stat(path.join(tempDir, 'openspec', 'specs'))
-          .then(() => true)
-          .catch(() => false)
-      ).toBe(false);
     });
   });
 

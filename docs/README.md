@@ -47,7 +47,7 @@ That second one matters more than it looks. OpenSpec has two halves: a command l
 | [Getting Started](getting-started.md) | Install, initialize, and run your first change end to end |
 | [Explore First](explore.md) | Use `/opsx:explore` to think through an idea before you commit |
 | [How Commands Work](how-commands-work.md) | Where slash commands run, what "interactive mode" means, terminal vs chat |
-| [Core Concepts at a Glance](overview.md) | The whole mental model on one page: specs, changes, deltas, archive |
+| [Core Concepts at a Glance](overview.md) | The whole mental model on one page: specs, changes, scenarios |
 | [Installation](installation.md) | npm, pnpm, yarn, bun, Nix, a prompt that hands setup to your AI assistant, and how to verify it worked |
 
 ### Use it day to day
@@ -68,7 +68,7 @@ That second one matters more than it looks. OpenSpec has two halves: a command l
 
 | Doc | What it gives you |
 |-----|-------------------|
-| [Concepts](concepts.md) | The long-form explanation of specs, changes, artifacts, schemas, and archive |
+| [Concepts](concepts.md) | The long-form explanation of specs, changes, artifacts, and schemas |
 | [OPSX Workflow](opsx.md) | Why the workflow is fluid instead of phase-locked, plus an architecture deep dive |
 | [Glossary](glossary.md) | Every term defined in one place |
 
@@ -104,7 +104,6 @@ That second one matters more than it looks. OpenSpec has two halves: a command l
 3. Explore        (in your AI chat)  /opsx:explore           ← optional, but a great habit
 4. Propose        (in your AI chat)  /opsx:propose add-dark-mode
 5. Build          (in your AI chat)  /opsx:apply
-6. Archive        (in your AI chat)  /opsx:archive
 ```
 
 Steps 1 and 2 happen in your terminal (for Windows or npm, see [Installation](installation.md)). The rest happen in your AI assistant's chat. That split is the one thing worth memorizing, and [How Commands Work](how-commands-work.md) explains exactly why. Step 3 is optional, but starting with `/opsx:explore` when you're unsure is the habit most worth forming.

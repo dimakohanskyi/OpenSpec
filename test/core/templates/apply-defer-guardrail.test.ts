@@ -13,7 +13,7 @@ describe('apply instructions surface deferred scope (#1529)', () => {
 
   it('tells the agent to surface added scope rather than defer or simplify', () => {
     expect(instructions).toContain('surface the added scope');
-    expect(instructions).toContain('beyond what the spec describes');
+    expect(instructions).toContain('beyond what the scenarios describe');
     expect(instructions).toMatch(/never silently narrow, defer/);
   });
 

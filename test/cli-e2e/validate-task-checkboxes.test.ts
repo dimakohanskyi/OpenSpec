@@ -124,7 +124,7 @@ describe('openspec validate checks task checkbox formatting (#354)', () => {
 
   it('reports a bullet-only task list and names the counting consequence', async () => {
     const result = await runCLI(
-      ['validate', '--type', 'change', 'bullet-tasks', '--strict', '--json'],
+      ['validate', 'bullet-tasks', '--strict', '--json'],
       { cwd: projectDir }
     );
 
@@ -148,7 +148,7 @@ describe('openspec validate checks task checkbox formatting (#354)', () => {
   });
 
   it('keeps the warning non-blocking without --strict', async () => {
-    const result = await runCLI(['validate', '--type', 'change', 'bullet-tasks', '--json'], {
+    const result = await runCLI(['validate', 'bullet-tasks', '--json'], {
       cwd: projectDir,
     });
 
@@ -157,7 +157,7 @@ describe('openspec validate checks task checkbox formatting (#354)', () => {
   });
 
   it('stays silent when the change has a real checklist', async () => {
-    const result = await runCLI(['validate', '--type', 'change', 'checkbox-tasks', '--strict'], {
+    const result = await runCLI(['validate', 'checkbox-tasks', '--strict'], {
       cwd: projectDir,
     });
 
@@ -167,7 +167,7 @@ describe('openspec validate checks task checkbox formatting (#354)', () => {
 
   it('checks the whole tracked set of a custom schema, not each file alone', async () => {
     const result = await runCLI(
-      ['validate', '--type', 'change', 'nested-bullets', '--strict', '--json'],
+      ['validate', 'nested-bullets', '--strict', '--json'],
       { cwd: projectDir }
     );
 
@@ -180,7 +180,7 @@ describe('openspec validate checks task checkbox formatting (#354)', () => {
 
   it('reports each nested file with a POSIX path when none of them has a checkbox', async () => {
     const result = await runCLI(
-      ['validate', '--type', 'change', 'nested-all-bullets', '--strict', '--json'],
+      ['validate', 'nested-all-bullets', '--strict', '--json'],
       { cwd: projectDir }
     );
 
@@ -194,7 +194,7 @@ describe('openspec validate checks task checkbox formatting (#354)', () => {
 
   it('ignores a tasks file no artifact tracks', async () => {
     const result = await runCLI(
-      ['validate', '--type', 'change', 'untracked-tasks', '--strict', '--json'],
+      ['validate', 'untracked-tasks', '--strict', '--json'],
       { cwd: projectDir }
     );
 
@@ -204,7 +204,7 @@ describe('openspec validate checks task checkbox formatting (#354)', () => {
 
   it('follows the tracked-tasks artifact when a schema declares no apply block', async () => {
     const result = await runCLI(
-      ['validate', '--type', 'change', 'implicit-tracking', '--strict', '--json'],
+      ['validate', 'implicit-tracking', '--strict', '--json'],
       { cwd: projectDir }
     );
 
@@ -256,7 +256,7 @@ describe('openspec validate checks task checkbox formatting (#354)', () => {
         await expect(fs.readFile(locked, 'utf-8')).rejects.toThrow();
 
         const result = await runCLI(
-          ['validate', '--type', 'change', 'half-read', '--strict', '--json'],
+          ['validate', 'half-read', '--strict', '--json'],
           { cwd: dir }
         );
 

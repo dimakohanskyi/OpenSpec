@@ -15,8 +15,8 @@ Each change keeps its metadata at `openspec/changes/<change-name>/.openspec.yaml
 | `goal` | string | No | Records what the change sets out to do |
 | `affected_areas` | list of strings | No | Records the areas the change expects to touch |
 | `initiative` | map: `store` and `id` | No | Records the initiative this change belongs to |
-| `skip_specs` | boolean | No | Declares the change makes no spec deltas, so zero deltas validate |
-| `retire_capabilities` | boolean | No | Authorizes archive to delete a capability this change empties |
+| `skip_specs` | boolean | No | Legacy marker. Accepted and ignored |
+| `retire_capabilities` | boolean | No | Legacy marker. Accepted and ignored |
 
 ### schema
 
@@ -34,13 +34,9 @@ initiative:
 
 Keys other than `store` and `id` are rejected. No command reads the link today.
 
-### skip_specs
+### skip_specs and retire_capabilities
 
-Declares the change intentionally makes no spec deltas: a pure refactor, tooling, or docs change. With it set, validation accepts zero deltas, and artifacts that would generate spec files count as complete. Setting it while spec files exist under specs/ is a validation error.
-
-### retire_capabilities
-
-Authorizes archive to retire a capability. When this change's REMOVED deltas take away the last requirement a capability has, archive deletes that capability's main spec instead of stopping. The flag exists because the deletion is only recoverable from git, so it stays the author's call.
+Legacy markers from the delta-spec flow. OpenSpec still accepts both keys, so older changes load without a warning, and it ignores their values.
 
 ### Extension keys
 
@@ -58,7 +54,6 @@ x-owner:
 - **Value**: any YAML value. OpenSpec does not read or validate it, and it changes no behavior.
 - **Scope**: top-level only. An `x-` key inside `initiative` is still rejected, like any other key there.
 - **Validation**: extension keys are never reported as unknown, so `openspec validate --strict` passes on a change that carries them.
-- **Archive**: the file moves with the change unchanged, extension keys included.
 
 ## Example
 
@@ -79,5 +74,5 @@ The file is validated whenever a command writes or reads it. A write that fails 
 
 Unlike [config.yaml](config-yaml.md), bad values are never dropped with a warning. A metadata error stops the command.
 
-- **Unknown top-level keys**: OpenSpec ignores them. `status`, `instructions`, `validate`, and `archive` report that they have no effect. JSON output carries the warning in its structured result. [Extension keys](#extension-keys) are not unknown and are never reported.
+- **Unknown top-level keys**: OpenSpec ignores them. `status`, `instructions`, and `validate` report that they have no effect. JSON output carries the warning in its structured result. [Extension keys](#extension-keys) are not unknown and are never reported.
 - **Strict validation**: `openspec validate --strict` treats an unknown-key warning as a failure. A change whose only extra keys are extension keys passes.

@@ -19,7 +19,6 @@ TERMINAL   $ cd your-project && openspec init
 AI CHAT      /opsx:explore                    (optional: think it through first)
 AI CHAT      /opsx:propose add-dark-mode      (AI drafts the plan; you review it)
 AI CHAT      /opsx:apply                      (AI builds it)
-AI CHAT      /opsx:archive                    (specs updated, change filed away)
 ```
 
 Two terminal steps to set up, then you live in chat. (Windows, npm, and other ways to install are in [Installation](installation.md).) The rest of this guide unpacks what each step does and what you'll see.
@@ -35,7 +34,7 @@ OpenSpec helps you and your AI coding assistant agree on what to build before an
 **Default quick path (core profile):**
 
 ```text
-/opsx:explore ──► /opsx:propose ──► /opsx:apply ──► /opsx:sync ──► /opsx:archive
+/opsx:explore ──► /opsx:propose ──► /opsx:apply
    (optional)
 ```
 
@@ -44,10 +43,10 @@ Start with `/opsx:explore` when you're figuring out what to do, or jump straight
 **Expanded path (custom workflow selection):**
 
 ```text
-/opsx:new ──► /opsx:ff or /opsx:continue ──► /opsx:apply ──► /opsx:verify ──► /opsx:archive
+/opsx:new ──► /opsx:ff or /opsx:continue ──► /opsx:apply ──► /opsx:verify
 ```
 
-The default global profile is `core`, which includes `propose`, `explore`, `apply`, `update`, `sync`, and `archive`. You can enable the expanded workflow commands with `openspec config profile` and then `openspec update`.
+The default global profile is `core`, which includes `propose`, `explore`, `apply`, and `update`. You can enable the expanded workflow commands with `openspec config profile` and then `openspec update`.
 
 ## What OpenSpec Creates
 
@@ -62,18 +61,15 @@ openspec/
 │   └── <change-name>/
 │       ├── proposal.md
 │       ├── design.md
-│       ├── tasks.md
-│       └── specs/      # Delta specs (what's changing)
-│           └── <domain>/
-│               └── spec.md
+│       └── tasks.md
 └── config.yaml         # Project configuration (optional)
 ```
 
 **Two key directories:**
 
-- **`specs/`** - The source of truth. These specs describe how your system currently behaves. Organized by domain (e.g., `specs/auth/`, `specs/payments/`).
+- **`specs/`** - The source of truth. These specs describe how your system currently behaves. You edit them by hand.
 
-- **`changes/`** - Proposed modifications. Each change gets its own folder with all related artifacts. When a change is complete, its specs merge into the main `specs/` directory.
+- **`changes/`** - Proposed modifications. Each change gets its own folder with all related artifacts.
 
 ## Understanding Artifacts
 
@@ -81,69 +77,38 @@ Each change folder contains artifacts that guide the work:
 
 | Artifact | Purpose |
 |----------|---------|
-| `proposal.md` | The "why" and "what" - captures intent, scope, and approach |
-| `specs/` | Delta specs showing ADDED/MODIFIED/REMOVED requirements |
+| `proposal.md` | The "why" and "what" - captures intent, scope, and the acceptance scenarios |
 | `design.md` | The "how" - technical approach and architecture decisions |
 | `tasks.md` | Implementation checklist with checkboxes |
 
 **Artifacts build on each other:**
 
 ```
-proposal ──► specs ──► design ──► tasks ──► implement
-   ▲           ▲          ▲                    │
-   └───────────┴──────────┴────────────────────┘
+proposal ──► design ──► tasks ──► implement
+   ▲           ▲                       │
+   └───────────┴───────────────────────┘
             update as you learn
 ```
 
 You can always go back and refine earlier artifacts as you learn more during implementation.
 
-## How Delta Specs Work
+## How Scenarios Work
 
-Delta specs are the key concept in OpenSpec. They show what's changing relative to your current specs.
-
-### The Format
-
-Delta specs use sections to indicate the type of change:
+The proposal lists the acceptance scenarios for the change:
 
 ```markdown
-# Delta for Auth
+## Scenarios
 
-## ADDED Requirements
+### Scenario: OTP required
+- **WHEN** a user with 2FA enabled submits valid credentials
+- **THEN** an OTP challenge is presented
 
-### Requirement: Two-Factor Authentication
-The system MUST require a second factor during login.
-
-#### Scenario: OTP required
-- GIVEN a user with 2FA enabled
-- WHEN the user submits valid credentials
-- THEN an OTP challenge is presented
-
-## MODIFIED Requirements
-
-### Requirement: Session Timeout
-The system SHALL expire sessions after 30 minutes of inactivity.
-(Previously: 60 minutes)
-
-#### Scenario: Idle timeout
-- GIVEN an authenticated session
-- WHEN 30 minutes pass without activity
-- THEN the session is invalidated
-
-## REMOVED Requirements
-
-### Requirement: Remember Me
-(Deprecated in favor of 2FA)
+### Scenario: Idle timeout
+- **WHEN** an authenticated session is idle for 30 minutes
+- **THEN** the session is invalidated
 ```
 
-### What Happens on Archive
-
-When you archive a change:
-
-1. **ADDED** requirements are appended to the main spec
-2. **MODIFIED** requirements replace the existing version
-3. **REMOVED** requirements are deleted from the main spec
-
-The change folder moves to `openspec/changes/archive/` for audit history.
+Write one scenario per observable behavior. You review them before code exists, and a reviewer checks the finished code against each one.
 
 ## Example: Your First Change
 
@@ -155,8 +120,7 @@ Let's walk through adding dark mode to an application.
 You: /opsx:propose add-dark-mode
 
 AI:  Created openspec/changes/add-dark-mode/
-     ✓ proposal.md — why we're doing this, what's changing
-     ✓ specs/       — requirements and scenarios
+     ✓ proposal.md — why we're doing this, what's changing, the scenarios
      ✓ design.md    — technical approach
      ✓ tasks.md     — implementation checklist
      Ready for implementation!
@@ -166,45 +130,30 @@ If you've enabled the expanded workflow profile, you can also do this as two ste
 
 ### 2. What Gets Created
 
-**proposal.md** - Captures the intent:
+**proposal.md** - Captures the intent and the acceptance scenarios:
 
 ```markdown
 # Proposal: Add Dark Mode
 
-## Intent
+## Why
 Users have requested a dark mode option to reduce eye strain
 during nighttime usage.
 
-## Scope
+## What Changes
 - Add theme toggle in settings
 - Support system preference detection
 - Persist preference in localStorage
 
-## Approach
-Use CSS custom properties for theming with a React context
-for state management.
-```
+## Scenarios
 
-**specs/ui/spec.md** - Delta showing new requirements:
+### Scenario: Manual toggle
+- **WHEN** the user clicks the theme toggle
+- **THEN** the theme switches immediately
+- **AND** the preference persists across sessions
 
-```markdown
-# Delta for UI
-
-## ADDED Requirements
-
-### Requirement: Theme Selection
-The system SHALL allow users to choose between light and dark themes.
-
-#### Scenario: Manual toggle
-- GIVEN a user on any page
-- WHEN the user clicks the theme toggle
-- THEN the theme switches immediately
-- AND the preference persists across sessions
-
-#### Scenario: System preference
-- GIVEN a user with no saved preference
-- WHEN the application loads
-- THEN the system's preferred color scheme is used
+### Scenario: System preference
+- **WHEN** the application loads for a user with no saved preference
+- **THEN** the system's preferred color scheme is used
 ```
 
 **tasks.md** - Implementation checklist:
@@ -242,19 +191,6 @@ AI:  Working through tasks...
 ```
 
 During implementation, if you discover the design needs adjustment, just update the artifact and continue.
-
-### 4. Archive
-
-```
-You: /opsx:archive
-
-AI:  Archiving add-dark-mode...
-     ✓ Merged specs into openspec/specs/ui/spec.md
-     ✓ Moved to openspec/changes/archive/2025-01-24-add-dark-mode/
-     Done! Ready for the next feature.
-```
-
-Your delta specs are now part of the main specs, documenting how your system works.
 
 ## Verifying and Reviewing
 

@@ -36,7 +36,7 @@ const LEGACY_THREE_COMMAND_NAMES = ['proposal', 'apply', 'archive'] as const;
 
 /** Exact Kilo workflow files written by OpenSpec before the command path moved. */
 const LEGACY_KILOCODE_COMMAND_FILES = [
-  ...ALL_WORKFLOWS.map(workflow => `.kilocode/workflows/opsx-${workflow}.md`),
+  ...[...ALL_WORKFLOWS, 'sync', 'archive', 'bulk-archive'].map(workflow => `.kilocode/workflows/opsx-${workflow}.md`),
   '.kilocode/workflows/openspec-proposal.md',
   '.kilocode/workflows/openspec-apply.md',
   '.kilocode/workflows/openspec-archive.md',
@@ -126,9 +126,10 @@ const LEGACY_GLOBAL_CODEX_WORKFLOWS: Record<string, readonly WorkflowId[]> = {
   'opsx-apply.md': ['apply'],
   'opsx-update.md': ['update'],
   'opsx-ff.md': ['ff'],
-  'opsx-sync.md': ['sync'],
-  'opsx-archive.md': ['archive'],
-  'opsx-bulk-archive.md': ['bulk-archive'],
+  // Removed workflows need no replacement skill, so their prompts are removable at once.
+  'opsx-sync.md': [],
+  'opsx-archive.md': [],
+  'opsx-bulk-archive.md': [],
   'opsx-verify.md': ['verify'],
   'opsx-onboard.md': ['onboard'],
 };
@@ -1366,9 +1367,9 @@ export function formatProjectMdMigrationHint(): string {
   lines.push('');
   lines.push(chalk.dim('    Review openspec/project.md and migrate its useful content to'));
   lines.push(chalk.dim('    openspec/config.yaml. Keep context concise: include only project-wide'));
-  lines.push(chalk.dim('    facts needed during artifact creation, apply, and archive. Move'));
+  lines.push(chalk.dim('    facts needed during artifact creation and apply. Move'));
   lines.push(chalk.dim('    artifact-specific guidance into rules for the matching artifacts.'));
-  lines.push(chalk.dim('    Move guidance for apply or archive into the matching operations entry.'));
+  lines.push(chalk.dim('    Move guidance for apply into the matching operations entry.'));
   lines.push(chalk.dim('    Leave out generic, outdated, or verbose material. Do not delete project.md.'));
   lines.push('');
   lines.push(chalk.dim('    Review config.yaml, then delete project.md when ready.'));

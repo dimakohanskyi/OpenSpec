@@ -91,7 +91,7 @@ rules:
         expect(consoleWarnSpy).not.toHaveBeenCalled();
       });
 
-      it('should parse apply and archive operation guidance independently from rules', () => {
+      it('should parse apply operation guidance independently from rules, and warn about a removed archive operation', () => {
         const configDir = path.join(tempDir, 'openspec');
         fs.mkdirSync(configDir, { recursive: true });
         fs.writeFileSync(
@@ -117,10 +117,11 @@ operations:
           rules: { specs: ['Preserve requirement IDs'] },
           operations: {
             apply: { guidance: ['Keep test summaries concise'] },
-            archive: { guidance: ['Summarize the archive outcome'] },
           },
         });
-        expect(consoleWarnSpy).not.toHaveBeenCalled();
+        expect(consoleWarnSpy).toHaveBeenCalledWith(
+          expect.stringContaining("Unknown operation ID 'archive'")
+        );
       });
 
       it('should omit operations when the field is absent', () => {
@@ -157,7 +158,7 @@ operations:
           },
         });
         expect(consoleWarnSpy).toHaveBeenCalledWith(
-          expect.stringContaining("Guidance for operation 'archive' must be an array of strings")
+          expect.stringContaining("Unknown operation ID 'archive'")
         );
       });
 
@@ -270,7 +271,7 @@ githubCopilot: true
         );
       });
 
-      it('should ignore malformed operation entries independently', () => {
+      it('should ignore a malformed operation entry', () => {
         const configDir = path.join(tempDir, 'openspec');
         fs.mkdirSync(configDir, { recursive: true });
         fs.writeFileSync(
@@ -278,15 +279,10 @@ githubCopilot: true
           `schema: spec-driven
 operations:
   apply: invalid
-  archive:
-    guidance:
-      - Keep the summary concise
 `
         );
 
-        expect(readProjectConfig(tempDir)?.operations).toEqual({
-          archive: { guidance: ['Keep the summary concise'] },
-        });
+        expect(readProjectConfig(tempDir)?.operations).toBeUndefined();
         expect(consoleWarnSpy).toHaveBeenCalledWith(
           expect.stringContaining("Invalid 'operations.apply' field")
         );
@@ -332,9 +328,6 @@ operations:
       - ""
       - Run tests
       - ""
-  archive:
-    guidance:
-      - ""
 `
         );
 
@@ -343,9 +336,6 @@ operations:
         });
         expect(consoleWarnSpy).toHaveBeenCalledWith(
           expect.stringContaining("Some guidance for operation 'apply' are empty strings")
-        );
-        expect(consoleWarnSpy).toHaveBeenCalledWith(
-          expect.stringContaining("Some guidance for operation 'archive' are empty strings")
         );
       });
 
@@ -966,18 +956,13 @@ rules:
         rules: { specs: ['Artifact-only rule'] },
         operations: {
           apply: { guidance: ['Apply guidance'] },
-          archive: { guidance: ['Archive guidance'] },
         },
       };
 
-      expect(OPERATION_IDS).toEqual(['apply', 'archive']);
+      expect(OPERATION_IDS).toEqual(['apply']);
       expect(loadOperationInputs(config, 'apply')).toEqual({
         context: 'Project background',
         operationGuidance: ['Apply guidance'],
-      });
-      expect(loadOperationInputs(config, 'archive')).toEqual({
-        context: 'Project background',
-        operationGuidance: ['Archive guidance'],
       });
       expect(JSON.stringify(loadOperationInputs(config, 'apply'))).not.toContain(
         'Artifact-only rule'
@@ -997,7 +982,7 @@ rules:
           'apply'
         )
       ).toEqual({});
-      expect(loadOperationInputs(null, 'archive')).toEqual({});
+      expect(loadOperationInputs(null, 'apply')).toEqual({});
     });
   });
 
