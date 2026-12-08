@@ -80,7 +80,7 @@ export class Validator {
    *
    * Two checks with deliberately different reach. Checkbox formatting is read
    * from whatever the change's own schema declares as its tracked task output,
-   * because every schema's progress, apply and archive behavior is computed by
+   * because every schema's progress and apply behavior is computed by
    * counting checkboxes in exactly those files. Numbering stays scoped to the
    * built-in `spec-driven` schema, whose template is the one that numbers tasks
    * in the first place.
@@ -112,8 +112,7 @@ export class Validator {
     const issues: ValidationIssue[] = [];
     // "No file here holds a checkbox" is a claim about the whole tracked set, so
     // a file that exists but could not be read withdraws it: the checkboxes may
-    // be in exactly that file. `validate --archived` is the surface that reports
-    // an unreadable task file loudly (#205); this one must not guess from it.
+    // be in exactly that file, so this check must not guess from it.
     if (trackedFiles.length > 0 && unreadable === 0) {
       issues.push(...findMissingTaskCheckboxIssues(documents).map(toWarning));
     }

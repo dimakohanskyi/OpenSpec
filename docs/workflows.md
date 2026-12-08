@@ -43,15 +43,10 @@ flowchart TD
     Update --> Review
     Review -->|"Implement"| Apply["/opsx:apply"]
     Apply -->|"Plan changed"| Update
-    Apply --> Archive["/opsx:archive"]
     Apply --> Verify["/opsx:verify<br/>(optional, custom selection)"]
-    Apply --> Sync["/opsx:sync<br/>(optional before archive)"]
-    Verify --> Verified{"Ready to archive?"}
+    Verify --> Verified{"Ready to merge?"}
     Verified -->|"Fix implementation"| Apply
     Verified -->|"Revise plan"| Update
-    Verified -->|"Ready"| Sync
-    Verified -->|"Ready"| Archive
-    Sync --> Archive
 ```
 
 The AI assistant drives the workflow, while the CLI provides deterministic
@@ -77,24 +72,6 @@ sequenceDiagram
     CLI-->>Assistant: Context files and task state
     Assistant->>Files: Implement tasks and update checkboxes
     Assistant-->>Human: Report implementation status
-
-    Human->>Assistant: /opsx:archive
-    Assistant->>CLI: Request archive inputs and artifact status
-    CLI-->>Assistant: Planning paths and artifact completion
-    Assistant->>Files: Read task state and compare delta specs
-    opt Delta specs exist
-        Assistant-->>Human: Offer to sync before archiving
-        alt Sync accepted
-            Human->>Assistant: Confirm sync
-            Assistant->>Files: Merge delta specs into main specs
-        else Sync skipped
-            Human->>Assistant: Archive without syncing
-        end
-    end
-    Assistant->>Files: Move the change into the archive
-    Assistant-->>Human: Report archive location and sync result
-
-    Note over Human,CLI: CLI alternative: openspec archive change-name --yes skips confirmation prompts. It still validates, then applies any delta specs and archives
 ```
 
 ## Two Modes
@@ -106,13 +83,11 @@ New installs default to `core`, which provides:
 - `/opsx:propose`
 - `/opsx:apply`
 - `/opsx:update`
-- `/opsx:sync`
-- `/opsx:archive`
 
 Typical flow:
 
 ```text
-/opsx:explore ──► /opsx:propose ──► /opsx:apply ──► /opsx:sync ──► /opsx:archive
+/opsx:explore ──► /opsx:propose ──► /opsx:apply
   (optional)
 ```
 
@@ -144,7 +119,7 @@ Explore never writes code, and writes nothing else unless you ask, or say yes wh
 
 ### Expanded/Full Workflow (custom selection)
 
-If you want explicit scaffold-and-build commands (`/opsx:new`, `/opsx:continue`, `/opsx:ff`, `/opsx:verify`, `/opsx:bulk-archive`, `/opsx:onboard`), enable them with:
+If you want explicit scaffold-and-build commands (`/opsx:new`, `/opsx:continue`, `/opsx:ff`, `/opsx:verify`, `/opsx:onboard`), enable them with:
 
 ```bash
 openspec config profile
@@ -158,7 +133,7 @@ openspec update
 When you know what you want to build and just need to execute:
 
 ```text
-/opsx:new ──► /opsx:ff ──► /opsx:apply ──► /opsx:verify ──► /opsx:archive
+/opsx:new ──► /opsx:ff ──► /opsx:apply ──► /opsx:verify
 ```
 
 **Example conversation:**
@@ -173,7 +148,6 @@ You: /opsx:ff
 
 AI:  Creating all planning artifacts...
      ✓ proposal.md
-     ✓ specs/
      ✓ design.md
      ✓ tasks.md
      Ready for implementation!
@@ -185,11 +159,6 @@ AI:  Working through tasks...
      ✓ Implemented session clearing
      ✓ Added confirmation dialog
      All tasks complete!
-
-You: /opsx:archive
-
-AI:  ✓ Merged specs
-     ✓ Archived change
 ```
 
 **Best for:** Small to medium features, bug fixes, straightforward changes.
@@ -275,10 +244,6 @@ AI:  Working on fix-login-redirect...
      [Implements the fix]
      All tasks complete!
 
-You: /opsx:archive
-
-AI:  ✓ Archived fix-login-redirect
-
 You: Let's get back to dark mode
 
 You: /opsx:apply add-dark-mode
@@ -289,43 +254,12 @@ AI:  Resuming add-dark-mode...
 
 **Best for:** Parallel work streams, urgent interrupts, team collaboration.
 
-When you have multiple completed changes, use `/opsx:bulk-archive`:
-
-```text
-You: /opsx:bulk-archive
-
-AI:  Found 3 completed changes:
-     - add-dark-mode (all tasks done)
-     - fix-login-redirect (all tasks done)
-     - update-footer (all tasks done)
-
-     Checking for spec conflicts...
-     ⚠ add-dark-mode and update-footer both touch specs/ui/
-
-     Inspecting codebase to resolve...
-     Both changes are implemented. Will apply in chronological order.
-
-     Archive all 3 changes?
-
-You: Yes
-
-AI:  ✓ Archived add-dark-mode
-     ✓ Archived fix-login-redirect
-     ✓ Archived update-footer
-     Specs merged in order: add-dark-mode → update-footer
-```
-
-Bulk archive detects when multiple changes touch the same specs and resolves conflicts by checking what's actually implemented.
-
 ### Completing a Change
 
 The recommended completion flow:
 
 ```text
-/opsx:apply ──► /opsx:verify ──► /opsx:archive
-                    │                 │
-              validates          prompts to sync
-              implementation     if needed
+/opsx:apply ──► /opsx:verify
 ```
 
 #### Verify: Check Your Work
@@ -339,7 +273,7 @@ AI:  Verifying add-auth...
 
      COMPLETENESS
      ✓ All 12 tasks in tasks.md are checked
-     ✓ All requirements in specs have corresponding code
+     ✓ All scenarios in proposal.md have corresponding code
      ⚠ Scenario "Session timeout after inactivity" not tested
 
      CORRECTNESS
@@ -356,7 +290,7 @@ AI:  Verifying add-auth...
      ─────────────────────────────
      Critical issues: 0
      Warnings: 2
-     Ready to archive: Yes (with warnings)
+     Ready to merge: Yes (with warnings)
 
      Recommendations:
      1. Add test for session timeout scenario
@@ -371,35 +305,7 @@ AI:  Verifying add-auth...
 | Correctness | Implementation matches spec intent, edge cases handled |
 | Coherence | Design decisions reflected in code, patterns consistent |
 
-Verify won't block archive, but it surfaces issues you might want to address first.
-
-#### Archive: Finalize the Change
-
-`/opsx:archive` completes the change and moves it to the archive:
-
-```text
-You: /opsx:archive
-
-AI:  Archiving add-auth...
-
-     Artifact status:
-     ✓ proposal.md exists
-     ✓ specs/ exists
-     ✓ design.md exists
-     ✓ tasks.md exists (12/12 tasks complete)
-
-     Delta specs: Not yet synced to main
-     → Would you like to sync now?
-
-You: Yes
-
-AI:  ✓ Synced specs to openspec/specs/auth/spec.md
-     ✓ Moved to openspec/changes/archive/2025-01-24-add-auth/
-
-     Change archived successfully.
-```
-
-Archive will prompt if specs aren't synced. It won't block on incomplete tasks, but it will warn you.
+Verify won't block anything, but it surfaces issues you might want to address first.
 
 ## When to Use What
 
@@ -409,7 +315,7 @@ Archive will prompt if specs aren't synced. It won't block on incomplete tasks, 
 |-----------|-----|
 | Clear requirements, ready to build | `/opsx:ff` |
 | Exploring, want to review each step | `/opsx:continue` |
-| Want to iterate on proposal before specs | `/opsx:continue` |
+| Want to iterate on proposal before design | `/opsx:continue` |
 | Time pressure, need to move fast | `/opsx:ff` |
 | Complex change, want control | `/opsx:continue` |
 
@@ -457,7 +363,7 @@ A common question: when is updating an existing change okay, and when should you
 
 - "Need to also support custom themes" → New change (scope exploded)
 - "System preference detection is harder than expected" → Update (same intent)
-- "Let's ship toggle first, add preferences later" → Update then archive, then new change
+- "Let's ship toggle first, add preferences later" → Update, ship, then a new change
 
 ## Best Practices
 
@@ -467,7 +373,7 @@ One logical unit of work per change. If you're doing "add feature X and also ref
 
 **Why it matters:**
 - Easier to review and understand
-- Cleaner archive history
+- Cleaner history
 - Can ship independently
 - Simpler rollback if needed
 
@@ -495,7 +401,7 @@ AI:  Let me investigate your current setup and options...
 
 Exploration clarifies thinking before any code gets written.
 
-### Verify Before Archiving
+### Verify Before Merging
 
 Use `/opsx:verify` to check implementation matches artifacts:
 
@@ -505,13 +411,13 @@ You: /opsx:verify
 AI:  Verifying add-dark-mode...
 
      ✓ All tasks in tasks.md are checked
-     ✓ Requirements in specs have corresponding code
+     ✓ Scenarios in proposal.md have corresponding code
      ✓ Design decisions are reflected in implementation
 
-     Ready to archive!
+     Ready to merge!
 ```
 
-Catches mismatches before you close out the change.
+Catches mismatches before you merge the change.
 
 ### Name Changes Clearly
 
@@ -537,10 +443,7 @@ For full command details and options, see [Commands](commands.md).
 | `/opsx:continue` | Create next artifact | Expanded mode, step-by-step artifact creation |
 | `/opsx:ff` | Create all planning artifacts | Expanded mode, clear scope |
 | `/opsx:apply` | Implement tasks | Ready to write code |
-| `/opsx:verify` | Validate implementation | Expanded mode, before archiving |
-| `/opsx:sync` | Merge delta specs | Expanded mode, optional |
-| `/opsx:archive` | Complete the change | All work finished |
-| `/opsx:bulk-archive` | Archive multiple changes | Expanded mode, parallel work |
+| `/opsx:verify` | Validate implementation | Expanded mode, before merging |
 
 ## Next Steps
 

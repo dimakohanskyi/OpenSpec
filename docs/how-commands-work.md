@@ -26,7 +26,6 @@ openspec view        # open the interactive dashboard
 ```text
 /opsx:propose add-dark-mode    (typed in your AI chat)
 /opsx:apply                    (typed in your AI chat)
-/opsx:archive                  (typed in your AI chat)
 ```
 
 Here's the mental model in one picture:
@@ -36,7 +35,7 @@ Here's the mental model in one picture:
    ┌──────────────────────┐               ┌──────────────────────────────┐
    │  $ openspec init     │   installs    │  /opsx:propose add-dark-mode  │
    │  $ openspec list     │  ──────────►  │  /opsx:apply                  │
-   │  $ openspec view     │   commands    │  /opsx:archive                │
+   │  $ openspec view     │   commands    │                               │
    └──────────────────────┘    & skills   └──────────────────────────────┘
         run openspec here                       run /opsx:* here
 ```
@@ -127,12 +126,10 @@ By default, OpenSpec installs the **core** set of slash commands:
 - `/opsx:propose`: create a change and draft all its planning artifacts in one step
 - `/opsx:apply`: build the change by working through its task list
 - `/opsx:update`: revise a change's planning artifacts and keep them coherent
-- `/opsx:sync`: merge a change's spec updates into your main specs (usually automatic)
-- `/opsx:archive`: finish a change and file it away
 
-A good default rhythm: `explore` when you're figuring out what to do, then `propose`, `apply`, `archive`. The [Explore First](explore.md) guide explains why that opening step pays off.
+A good default rhythm: `explore` when you're figuring out what to do, then `propose`, `apply`. The [Explore First](explore.md) guide explains why that opening step pays off.
 
-There's also an **expanded** set for people who want finer control (`/opsx:new`, `/opsx:continue`, `/opsx:ff`, `/opsx:verify`, `/opsx:bulk-archive`, `/opsx:onboard`). You turn it on with `openspec config profile`, then apply it with `openspec update`.
+There's also an **expanded** set for people who want finer control (`/opsx:new`, `/opsx:continue`, `/opsx:ff`, `/opsx:verify`, `/opsx:onboard`). You turn it on with `openspec config profile`, then apply it with `openspec update`.
 
 New to all of this? `/opsx:onboard` (in the expanded set) walks you through a complete change on your own codebase, narrating each step. It's the friendliest possible introduction.
 
@@ -156,9 +153,6 @@ AI CHAT      /opsx:propose add-dark-mode
 
 AI CHAT      /opsx:apply
               (AI builds it, checking off tasks)
-
-AI CHAT      /opsx:archive
-              (change is merged into your specs and filed away)
 ```
 
 Two terminal steps to set up. Then you live in chat. That's the rhythm.

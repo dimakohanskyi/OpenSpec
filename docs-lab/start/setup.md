@@ -56,9 +56,9 @@ In your AI chat:
 
 ```
 Review openspec/project.md and migrate its useful content to openspec/config.yaml.
-Keep context concise: include only project-wide facts needed during artifact creation, apply, and archive.
+Keep context concise: include only project-wide facts needed during artifact creation and apply.
 Move artifact-specific guidance into rules for the matching artifacts.
-Move guidance for apply or archive into the matching operations entry.
+Move guidance for apply into the matching operations entry.
 Leave out generic, outdated, or verbose material. Do not delete project.md.
 ```
 
@@ -87,7 +87,6 @@ openspec/
 ├── config.yaml     project settings and context for the AI
 ├── specs/          your specs (empty for now)
 └── changes/        in-motion changes (empty for now)
-    └── archive/    completed changes move here
 ```
 
 [Project config](../customize/project-config.md) covers `config.yaml`.
@@ -103,13 +102,10 @@ These are the OpenSpec workflows, the actions you'll use as you work. Here they 
 ├── openspec-propose/              propose a change
 ├── openspec-apply-change/         implement a change's tasks
 ├── openspec-update-change/        revise a change's plan
-├── openspec-sync-specs/           sync a change's spec updates into specs/
-├── openspec-archive-change/       move a finished change to the archive
 ├── openspec-verify-change/        check the implementation matches the plan (not included by default)
-└── openspec-bulk-archive-change/  archive several changes at once (not included by default)
 ```
 
-This is the default set and two optional workflows, plus the `openspec` router, which comes with every profile. [Profiles](../customize/profiles.md) lists all twelve workflows.
+This is the default set and two optional workflows, plus the `openspec` router, which comes with every profile. [Profiles](../customize/profiles.md) lists every workflow.
 
 Each skill is written once, here, no matter how many tools you set up. A tool that doesn't read `.agents/skills/` (Claude Code, Kiro, and others) gets a link to each skill in its own folder, such as `.claude/skills/openspec-propose`. Windows project installs use copies that Git can carry to another checkout. [Supported tools](../reference/supported-tools.md#where-skills-go) shows the layout and which tools get links.
 

@@ -9,7 +9,7 @@ The bet is simple: catching a wrong turn in a one-paragraph plan is nearly free.
 There are exactly two:
 
 ```
-/opsx:propose ──► REVIEW THE PLAN ──► /opsx:apply ──► REVIEW THE CODE ──► /opsx:archive
+/opsx:propose ──► REVIEW THE PLAN ──► /opsx:apply ──► REVIEW THE CODE
                   (before any code)                    (/opsx:verify)
 ```
 

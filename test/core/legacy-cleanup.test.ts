@@ -1319,7 +1319,7 @@ ${OPENSPEC_MARKERS.end}`);
       const hint = formatProjectMdMigrationHint();
       expect(hint).toContain('Keep context concise');
       expect(hint).toContain('only project-wide');
-      expect(hint).toContain('artifact creation, apply, and archive');
+      expect(hint).toContain('artifact creation and apply');
       expect(hint).toContain('rules for the matching artifacts');
       expect(hint).toContain('matching operations entry');
       expect(hint).toContain('Leave out generic');

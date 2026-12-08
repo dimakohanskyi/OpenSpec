@@ -28,7 +28,7 @@ describe('setup documentation', () => {
       'Review openspec/project.md and migrate its useful content to',
       'Keep context concise',
       'only project-wide',
-      'artifact creation, apply, and archive',
+      'artifact creation and apply',
       'rules for the matching artifacts',
       'matching operations entry',
       'Leave out generic',

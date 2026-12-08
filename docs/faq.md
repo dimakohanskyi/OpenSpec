@@ -55,7 +55,7 @@ With `/opsx:explore`. It's a no-stakes thinking partner that reads your codebase
 ### What's the simplest possible flow?
 
 ```text
-/opsx:explore (optional)   then   /opsx:propose <what you want>   then   /opsx:apply   then   /opsx:archive
+/opsx:explore (optional)   then   /opsx:propose <what you want>   then   /opsx:apply
 ```
 
 Explore to think it through, propose to draft the plan, apply to build it, archive to file it away. Skip explore when you already know exactly what you want.
@@ -66,11 +66,7 @@ Explore to think it through, propose to draft the plan, apply to build it, archi
 
 ### What are `core` and expanded profiles?
 
-A profile decides which slash commands get installed. **Core** (the default) gives you `propose`, `explore`, `apply`, `update`, `sync`, `archive`. The **expanded** set adds `new`, `continue`, `ff`, `verify`, `bulk-archive`, and `onboard` for finer control. Switch with `openspec config profile`, then apply with `openspec update`.
-
-### Do I need to run `/opsx:sync`?
-
-Usually not. Sync merges a change's delta specs into your main specs, and `/opsx:archive` will offer to do it for you. Run sync manually only when you want the specs merged before archiving, for example on a long-running change. See [Commands](commands.md#opsxsync).
+A profile decides which slash commands get installed. **Core** (the default) gives you `propose`, `explore`, `apply`, `update`. The **expanded** set adds `new`, `continue`, `ff`, `verify`, and `onboard` for finer control. Switch with `openspec config profile`, then apply with `openspec update`.
 
 ### How do I edit a proposal, spec, or task after I've started?
 
@@ -101,14 +97,6 @@ Yes. Your specs, active changes, and archive are part of your project's history.
 ### What goes in a spec versus a design?
 
 A spec describes observable behavior: what the system does, its inputs, outputs, and error conditions. A design describes how you'll build it: the technical approach, architecture decisions, file changes. If implementation could change without changing externally visible behavior, it belongs in the design, not the spec. [Concepts](concepts.md#what-a-spec-is-and-is-not) goes deeper.
-
-### What's a delta spec?
-
-A spec that describes only what's changing, using `ADDED`, `MODIFIED`, and `REMOVED` sections, rather than restating the whole spec. It's how OpenSpec handles edits to existing systems cleanly. See [Concepts](concepts.md#delta-specs).
-
-### Where do archived changes go?
-
-To `openspec/changes/archive/YYYY-MM-DD-<name>/`, with all change artifacts preserved. The change moves out of your active list. A change that explicitly declares `retire_capabilities: true` can also delete a main capability spec when it removes that capability's final requirement.
 
 ## Configuration and customization
 

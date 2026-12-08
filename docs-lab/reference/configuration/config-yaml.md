@@ -11,9 +11,9 @@ Each OpenSpec project keeps its config file at `openspec/config.yaml`, in the pr
 | Key | Type | Required | Effect |
 | --- | --- | --- | --- |
 | `schema` | string | Yes | The workflow schema this project's changes follow |
-| `context` | string | No | Injected into every artifact, apply, and archive |
+| `context` | string | No | Injected into every artifact and apply |
 | `rules` | map: artifact ID → list of strings | No | Extra rules added to one artifact's built-in guidance |
-| `operations` | map: operation → guidance list | No | Advisory guidance for apply and archive work |
+| `operations` | map: operation → guidance list | No | Advisory guidance for apply work |
 | `learn.obsidianVaultPath` | non-empty string | No | Obsidian vault path for `openspec-learn` |
 | `store` | string | No | Fallback OpenSpec root when this openspec/ is config-only |
 | `references` | list | No | Stores whose specs are indexed into instructions |
@@ -32,7 +32,7 @@ The workflow schema every change in this project follows. Valid values are `spec
 
 ### context
 
-Free text injected into every artifact's instructions and supplied to apply and archive. The limit is 50KB, and a larger value is ignored with a warning.
+Free text injected into every artifact's instructions and supplied to apply. The limit is 50KB, and a larger value is ignored with a warning.
 
 ### rules
 
@@ -48,7 +48,7 @@ Artifact IDs are not restricted to the built-in names, so artifacts from custom 
 
 ### operations
 
-Advisory guidance for how apply and archive work is conducted, separate from artifact rules:
+Advisory guidance for how apply work is conducted, separate from artifact rules:
 
 ```yaml
 operations:
@@ -57,7 +57,7 @@ operations:
       - Keep test summaries concise
 ```
 
-Only `apply` and `archive` are read.
+Only `apply` is read.
 
 ### learn.obsidianVaultPath
 
@@ -169,9 +169,9 @@ An invalid block loads no actions:
 
 - `openspec lifecycle actions` exits 1 and lists each problem.
 - `openspec validate --all` reports the problems on a failing `config/lifecycle` item and exits 1.
-- `openspec instructions create`, `openspec instructions apply --change <id>`, and `openspec instructions archive --change <id>` report the invalid block and still exit 0. With `--json`, they return `lifecycleError` in place of `lifecycle` and leave the rest of the output unchanged. In text mode, they print the problems under `### Lifecycle Config Error`.
+- `openspec instructions create`, and `openspec instructions apply --change <id>` report the invalid block and still exit 0. With `--json`, they return `lifecycleError` in place of `lifecycle` and leave the rest of the output unchanged. In text mode, they print the problems under `### Lifecycle Config Error`.
 
-Commands that do not use lifecycle configuration (such as `openspec list`, `openspec status`, `openspec archive`, and artifact-specific `openspec instructions <artifact> --change <id>`) ignore the `lifecycle:` block, valid or not.
+Commands that do not use lifecycle configuration (such as `openspec list`, `openspec status`, and artifact-specific `openspec instructions <artifact> --change <id>`) ignore the `lifecycle:` block, valid or not.
 
 #### Stores
 
@@ -201,9 +201,6 @@ operations:
   apply:
     guidance:
       - Keep test summaries concise
-  archive:
-    guidance:
-      - Summarize the archive outcome before finishing
 ```
 
 ## Legacy names

@@ -10,20 +10,20 @@ Everything in OpenSpec is built from five concepts. Learn these and the rest is 
 
 **1. Specs are the truth.** A spec describes how your system behaves *right now*. It lives in `openspec/specs/`, organized by domain (`auth/`, `payments/`, `ui/`). Specs are made of requirements ("the system SHALL expire sessions after 30 minutes") and scenarios (concrete given/when/then examples). Think of specs as the single agreed-upon answer to "what does this software do?"
 
-**2. A change is one unit of work.** When you want to add, modify, or remove behavior, you create a change: a folder in `openspec/changes/` holding everything about that work in one place. A proposal, a design, a task list, and the spec edits. One change, one folder, one feature.
+**2. A change is one unit of work.** When you want to add, modify, or remove behavior, you create a change: a folder in `openspec/changes/` holding everything about that work in one place. A proposal with its scenarios, a design, and a task list. One change, one folder, one feature.
 
-**3. Delta specs describe what's changing, not the whole world.** Inside a change, you don't rewrite the entire spec. You write a small delta: `ADDED` this requirement, `MODIFIED` that one, `REMOVED` this other one. This is the trick that makes OpenSpec good at editing existing systems, not just green-field ones. You describe the diff, not the destination.
+**3. Scenarios say what "done" looks like.** The proposal carries the acceptance scenarios: concrete WHEN/THEN examples of the new behavior. They are what you review before code exists, and what a reviewer checks the finished code against.
 
 **4. Artifacts build on each other.** A change contains a few documents, created in a natural order, each feeding the next:
 
 ```text
-proposal ──► specs ──► design ──► tasks ──► implement
-   why        what       how       steps      do it
+proposal ──► design ──► tasks ──► implement
+ why + what    how       steps      do it
 ```
 
 You can revisit any of them at any time. They're enablers, not gates. (More on that below.)
 
-**5. Archiving folds the change back into the truth.** When the work is done, you archive the change. Its delta specs merge into your main specs, and the change folder moves to `changes/archive/` with a date stamp. Now your specs describe the new reality, and you're ready for the next change. The cycle closes.
+**5. The change ships with the code.** When the work is done, the change folder is plain markdown beside the code. Commit it with the code, and delete it when you no longer need it.
 
 ## The picture
 
@@ -33,27 +33,26 @@ You can revisit any of them at any time. They're enablers, not gates. (More on t
 │                                                                 │
 │   ┌──────────────────┐         ┌──────────────────────────┐    │
 │   │     specs/       │         │        changes/          │    │
-│   │                  │ ◄─────  │                          │    │
-│   │ source of truth  │  merge  │ one folder per change    │    │
-│   │ how things work  │  on     │ proposal · design ·      │    │
-│   │ today            │ archive │ tasks · delta specs      │    │
+│   │                  │         │                          │    │
+│   │ how things work  │         │ one folder per change    │    │
+│   │ today            │         │ proposal · design ·      │    │
+│   │ (you edit them)  │         │ tasks                    │    │
 │   └──────────────────┘         └──────────────────────────┘    │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-Two folders. `specs/` is what's true. `changes/` is what you're proposing. Archiving moves a proposal into truth.
+Two folders. `specs/` is what's true, and you edit it by hand. `changes/` is what you're proposing.
 
 ## The loop you'll actually run
 
-In the default setup, your day looks like this. Optionally think it through first; then one command drafts the plan, you read it, the next builds it, and the last files it away.
+In the default setup, your day looks like this. Optionally think it through first; then one command drafts the plan, you read it, and the next builds it.
 
 ```text
 /opsx:explore                   →  (optional) think it through with the AI first
-/opsx:propose add-dark-mode     →  AI drafts proposal, specs, design, tasks
+/opsx:propose add-dark-mode     →  AI drafts proposal, design, tasks
         (you read and adjust the plan)
 /opsx:apply                     →  AI builds it, checking off tasks
-/opsx:archive                   →  specs updated, change archived
 ```
 
 **When in doubt, start by exploring.** `/opsx:explore` is a no-stakes thinking partner: it reads your code, lays out options, and turns a fuzzy idea into a concrete plan before any code gets written. It's the best antidote to an AI that will otherwise build *something* from a vague prompt. Already know exactly what you want? Skip straight to `/opsx:propose`. Either way, explore ships in the default profile, so it's always there. See the [Explore guide](explore.md).
@@ -64,9 +63,9 @@ Those are slash commands, typed in your AI assistant's chat. Setup (`openspec in
 
 This phrase shows up everywhere in OpenSpec, so here's what it means in plain terms.
 
-Old-school spec processes are waterfalls: finish planning, *then* you're allowed to implement, and going back is painful. OpenSpec refuses that. The order `proposal → specs → design → tasks` shows what becomes *possible* next, not what you're *forced* to do next.
+Old-school spec processes are waterfalls: finish planning, *then* you're allowed to implement, and going back is painful. OpenSpec refuses that. The order `proposal → design → tasks` shows what becomes *possible* next, not what you're *forced* to do next.
 
-Discover during implementation that the design was wrong? Edit `design.md` and keep going. Realize the scope should shrink? Update the proposal. Nothing locks. The dependencies exist only so the AI has the context it needs (you can't write good tasks without specs to base them on), not to box you in.
+Discover during implementation that the design was wrong? Edit `design.md` and keep going. Realize the scope should shrink? Update the proposal. Nothing locks. The dependencies exist only so the AI has the context it needs (you can't write good tasks without a design to base them on), not to box you in.
 
 The strength here is honesty: real work is messy and iterative, and OpenSpec lets it be. The tradeoff is discipline: because nothing forces you forward, it's on you to keep a change focused rather than letting it sprawl. The [Workflows](workflows.md) guide has good habits for that.
 

@@ -18,11 +18,10 @@
 
 | Command | What it does |
 |---|---|
-| [`openspec list`](#openspec-list) | List changes, or specs with `--specs`. |
-| [`openspec show`](#openspec-show) | Print a change or spec, as markdown or JSON. |
-| [`openspec view`](#openspec-view) | One-screen dashboard of specs and changes. |
-| [`openspec validate`](#openspec-validate) | Check changes and specs for structural issues. |
-| [`openspec archive`](#openspec-archive) | Move a completed change to the archive and update the main specs. |
+| [`openspec list`](#openspec-list) | List changes. |
+| [`openspec show`](#openspec-show) | Print a change or a spec, as markdown or JSON. |
+| [`openspec view`](#openspec-view) | One-screen dashboard of changes. |
+| [`openspec validate`](#openspec-validate) | Check changes for structural issues. |
 
 **Workflows and schemas**
 
@@ -32,7 +31,7 @@ Your agent runs most of these during the workflow.
 |---|---|
 | [`openspec new`](#openspec-new) | Create a new change directory. |
 | [`openspec status`](#openspec-status) | Artifact completion status for one or every active change. |
-| [`openspec instructions`](#openspec-instructions) | Instructions for creating an artifact or a change, applying, or archiving. |
+| [`openspec instructions`](#openspec-instructions) | Instructions for creating an artifact or a change, or applying. |
 | [`openspec lifecycle`](#openspec-lifecycle) | List the lifecycle actions configured for each hook. |
 | [`openspec templates`](#openspec-templates) | Resolved template paths for a schema's artifacts. |
 | [`openspec schemas`](#openspec-schemas) | List available workflow schemas. |
@@ -61,7 +60,6 @@ Your agent runs most of these during the workflow.
 | Command | What it does |
 |---|---|
 | [`openspec change`](#openspec-change) | Noun form of show, list, and validate for changes. The CLI warns and points to the verb-first commands. |
-| [`openspec spec`](#openspec-spec) | Noun form of show, list, and validate for specs, with the same warning. |
 
 Every command takes `-h, --help`. The bare `openspec` command also takes:
 
@@ -310,7 +308,7 @@ delivery: skills
 Profile settings:
   profile: core (default)
   delivery: skills (retired in 2.0, ignored)
-  workflows: propose, explore, apply, update, sync, archive (from core profile)
+  workflows: propose, explore, apply, update (from core profile)
 ```
 
 ### openspec config get
@@ -488,27 +486,21 @@ Config updated. Run `openspec update` in your projects to apply.
 
 ## openspec list
 
-Lists changes, or specs with `--specs`.
+Lists active changes.
 
 ```bash
 openspec list                    # active changes, most recently modified first
-openspec list --archived         # archived changes
-openspec list --all              # active and archived changes
-openspec list --specs            # specs with requirement counts
 openspec list --json             # machine-readable, includes the resolved root
 ```
 
-Rows come from `openspec/changes/` and `openspec/specs/` under the resolved root. The default change listing skips `openspec/changes/archive/`.
+Rows come from `openspec/changes/` under the resolved root. A folder named `archive` is not a change and is skipped.
 
 **Options**
 
 | Flag | Effect |
 |---|---|
-| `--specs` | List specs instead of changes. |
-| `--changes` | List changes. This is the default. |
-| `--archived` | List only archived changes. Can't be combined with `--specs`. |
-| `--all` | List active and archived changes. Can't be combined with `--specs`. Takes precedence over `--archived`. |
-| `--sort <order>` | `recent` (last modified first) or `name`. Default: `recent`. Specs always sort by name. |
+| `--changes` | List changes. This is the default and the only mode. |
+| `--sort <order>` | `recent` (last modified first) or `name`. Default: `recent`. |
 | `--json` | Print JSON instead of the table. |
 | `--store <id>` | Use a registered store as the OpenSpec root instead of the current project. |
 
@@ -519,21 +511,6 @@ One row per change: name, task status, last modified. The status column reads `N
 ```
 Changes:
   add-rate-limit     No tasks      just now
-```
-
-`--all` groups active and archived changes under separate headings. Each group uses the selected sort order:
-
-```
-Changes:
-  add-rate-limit     No tasks      just now
-
-Archived Changes:
-  2026-08-10-add-login     ✓ Complete    2d ago
-```
-
-```
-Specs:
-  api     requirements 1
 ```
 
 `--json` adds task counts and a `status` of `no-tasks`, `in-progress`, or `complete`:
@@ -556,11 +533,10 @@ Specs:
 }
 ```
 
-With `--archived` or `--all`, every change object includes an `archived` boolean. The combined array uses the selected sort order. An archived change can still have an `in-progress` status when its tracked task file has unchecked tasks. Without either flag, the JSON shape stays unchanged.
 
-An empty listing prints `No active changes found.`, `No archived changes found.`, `No changes found.`, or `No specs found.` and still exits 0.
+An empty listing prints `No active changes found.` and still exits 0.
 
-A change is a directory directly under `openspec/changes/`. Unlike specs, changes cannot be nested in a namespace folder. A folder like `changes/mobile/` that only wraps a change (`changes/mobile/refresh-token/`) is listed with the status `not a change`, followed by a warning that names the nested directories. `--json` marks that entry with a `nested` array and adds a top-level `warnings` array. `show`, `status`, `validate` and `archive` refuse the folder with the same message. To fix it, move the change up and fold the namespace into its name:
+A change is a directory directly under `openspec/changes/`. Changes cannot be nested in a namespace folder. A folder like `changes/mobile/` that only wraps a change (`changes/mobile/refresh-token/`) is listed with the status `not a change`, followed by a warning that names the nested directories. `--json` marks that entry with a `nested` array and adds a top-level `warnings` array. `show`, `status`, `validate` and `archive` refuse the folder with the same message. To fix it, move the change up and fold the namespace into its name:
 
 ```bash
 mv openspec/changes/mobile/refresh-token openspec/changes/mobile-refresh-token
@@ -574,13 +550,12 @@ rmdir openspec/changes/mobile
 
 ## openspec show
 
-Prints a change or spec, as markdown or JSON.
+Prints a change or a spec, as markdown or JSON.
 
 ```bash
 openspec show add-rate-limit              # change: prints proposal.md
-openspec show add-rate-limit --diff       # change: append requirement diffs
 openspec show api                         # spec: prints spec.md
-openspec show api --json --no-scenarios   # spec JSON without scenario text
+openspec show api --json                  # spec: JSON with the spec text
 ```
 
 With no name, show asks change or spec, then lists items to pick from. Outside an interactive terminal it exits 1 and prints the direct forms instead.
@@ -596,17 +571,9 @@ With no name, show asks change or spec, then lists items to pick from. Outside a
 | Flag | Effect |
 |---|---|
 | `--json` | Print structured JSON instead of raw markdown. |
-| `--type <change\|spec>` | Pick the type when a change and a spec share a name. |
 | `--no-interactive` | Never prompt: a missing name becomes an error. |
-| `--deltas-only` | JSON, change: restrict output to deltas. Change JSON is already delta-only, so output matches plain `--json`. |
-| `--requirements-only` | Deprecated alias for `--deltas-only`. Warns on stderr. |
-| `--diff` | Change: append per-requirement delta diffs. Ignored with a warning for specs. |
-| `--requirements` | JSON, spec: keep requirement text, empty the `scenarios` arrays. |
-| `--no-scenarios` | JSON, spec: same output as `--requirements`. |
-| `-r, --requirement <id>` | JSON, spec: output one requirement by 1-based position. Can't combine with `--requirements`. |
 | `--store <id>` | Use a registered store as the OpenSpec root instead of the current project. |
 
-Flags that don't apply to the resolved type are ignored with a warning on stderr.
 
 **Output**
 
@@ -622,35 +589,12 @@ Unauthenticated clients can exhaust the API.
 - Add per-client rate limiting to the public API.
 ```
 
-For a change, `--diff` prints the proposal first, then a `Specifications Changed (diffs)` section. ADDED requirements include their full text. REMOVED requirements retain the authored Reason and Migration. RENAMED requirements show FROM and TO. MODIFIED requirements show a unified diff against the matching main requirement.
-
-If a MODIFIED header matches only after folding case or whitespace, the output includes both the diff and a warning that archive matching is exact. If the main spec or requirement is missing, the output warns and prints the full delta block. A MODIFIED block with no textual difference prints `(no textual changes)`.
-
-A change with `--json` is delta-shaped:
+A change with `--json` prints its id and title:
 
 ```json
 {
   "id": "add-rate-limit",
   "title": "Add rate limiting",
-  "deltaCount": 1,
-  "deltas": [
-    {
-      "spec": "api",
-      "operation": "ADDED",
-      "description": "Add requirement: The API SHALL limit each client to 100 requests per minute.",
-      "requirement": {
-        "name": "Rate limit",
-        "text": "The API SHALL limit each client to 100 requests per minute.",
-        "scenarios": [
-          {
-            "name": "Client exceeds the limit",
-            "rawText": "- **WHEN** a client sends its 101st request within a minute\n- **THEN** the API responds 429"
-          }
-        ]
-      },
-      ...
-    }
-  ],
   "root": {
     "path": "/Users/you/projects/my-app",
     "source": "nearest"
@@ -658,34 +602,12 @@ A change with `--json` is delta-shaped:
 }
 ```
 
-Each requirement carries its `name`, the header text after `Requirement:`. This is the name archive matches MODIFIED, REMOVED and RENAMED entries against. Each scenario carries its `name`, the header text after `Scenario:`. A closing `#` run on either header is not part of the name.
-
-`--json --diff` keeps this top-level shape. A MODIFIED delta gains a `diff` string, a `warning` string, or both. Other operations are unchanged. An empty `diff` string means the main and delta blocks are textually identical.
-
-A spec with `--json` lists its requirements with scenarios. Requirements and scenarios carry the same `name` fields as change JSON:
+A spec with `--json` prints its id and the spec text:
 
 ```json
 {
   "id": "api",
-  "title": "api",
-  "overview": "Public HTTP API behavior.",
-  "requirementCount": 1,
-  "requirements": [
-    {
-      "name": "Health endpoint",
-      "text": "The API SHALL expose a health endpoint.",
-      "scenarios": [
-        {
-          "name": "Health check succeeds",
-          "rawText": "- **WHEN** a client requests GET /health\n- **THEN** the API responds 200"
-        }
-      ]
-    }
-  ],
-  "metadata": {
-    "version": "1.0.0",
-    "format": "openspec"
-  },
+  "content": "# api\n\n## Purpose\nPublic HTTP API behavior.\n\n## Requirements\n...",
   "root": {
     "path": "/Users/you/projects/my-app",
     "source": "nearest"
@@ -698,11 +620,11 @@ An unknown name suggests near matches: `Unknown item 'does-not-exist'. Did you m
 **Exit codes**
 
 - `0`: item printed.
-- `1`: unknown or ambiguous name, no name outside a terminal, an out-of-range `-r` index, `--requirements` combined with `-r`, or a delta or main spec cannot be read for `--diff`.
+- `1`: unknown or ambiguous name, or no name outside a terminal.
 
 ## openspec view
 
-Prints a one-screen dashboard of specs and changes.
+Prints a one-screen dashboard of changes.
 
 ```bash
 openspec view   # project summary in one screen
@@ -723,7 +645,6 @@ OpenSpec Dashboard
 
 ════════════════════════════════════════════════════════════
 Summary:
-  ● Specifications: 1 specs, 1 requirements
   ● Draft Changes: 1
   ● Active Changes: 0 in progress
   ● Completed Changes: 0
@@ -732,13 +653,9 @@ Draft Changes
 ────────────────────────────────────────────────────────────
   ○ add-rate-limit
 
-Specifications
-────────────────────────────────────────────────────────────
-  ▪ api                            1 requirement
-
 ════════════════════════════════════════════════════════════
 
-Use openspec list --changes or openspec list --specs for detailed views
+Use openspec list for a detailed view
 ```
 
 A `Task Progress` summary line appears when any change has tasks underway.
@@ -746,7 +663,7 @@ A `Task Progress` summary line appears when any change has tasks underway.
 Each active change also shows its schema and artifact states below its task progress bar:
 
 ```text
-    └─ [spec-driven] proposal✓ specs→ design→ tasks✓
+    └─ [spec-driven] proposal✓ design→ tasks✓
 ```
 
 | Marker | Artifact state |
@@ -754,7 +671,6 @@ Each active change also shows its schema and artifact states below its task prog
 | `✓` | Its output exists. An existing tasks artifact is done even when its checklist is unfinished. |
 | `→` | It is ready to create. |
 | No marker | It is blocked by a missing dependency. |
-| `(skipped)` | The change skips it. |
 
 If a workflow cannot be loaded, view prints a warning and keeps that change's task progress visible. Run `openspec status --change <name>` to inspect the workflow separately. After `openspec view --store <id>`, pass the same `--store <id>` to status.
 
@@ -765,11 +681,11 @@ If a workflow cannot be loaded, view prints a warning and keeps that change's ta
 
 ## openspec validate
 
-Checks changes and specs for structural issues.
+Checks changes for structural issues.
 
 ```bash
-openspec validate add-rate-limit   # one change or spec, by name
-openspec validate --all            # every change and spec
+openspec validate add-rate-limit   # one change, by name
+openspec validate --all            # every change
 ```
 
 With no name and no bulk flag, validate prompts you to pick items. Outside an interactive terminal it exits 1 and prints the bulk flags instead.
@@ -778,16 +694,14 @@ With no name and no bulk flag, validate prompts you to pick items. Outside an in
 
 | Argument | What it is |
 |---|---|
-| `item-name` | The change or spec to validate, by folder name (`add-rate-limit`, `api`). |
+| `item-name` | The change to validate, by folder name (`add-rate-limit`). |
 
 **Options**
 
 | Flag | Effect |
 |---|---|
-| `--all` | Validate every change and spec, plus the `lifecycle:` block in `openspec/config.yaml` when one exists. |
+| `--all` | Validate every change, plus the `lifecycle:` block in `openspec/config.yaml` when one exists. |
 | `--changes` | Validate every change. |
-| `--specs` | Validate every spec. |
-| `--archived` | Check task completion in archived changes, without validating their applied spec deltas. |
 | `--strict` | Treat warnings as failures. |
 | `--type <change\|spec>` | Pick the type when a change and a spec share a name. |
 | `--json` | Print a structured report instead of text. |
@@ -802,7 +716,7 @@ Bulk runs print one status line per item, followed by any findings, and end with
 
 ```
 ✓ change/add-rate-limit
-✓ spec/api
+✓ change/add-login
 Totals: 2 passed, 0 failed (2 items)
 ```
 
@@ -816,43 +730,28 @@ Totals: 1 passed, 1 failed (2 items)
 Details: openspec lifecycle actions
 ```
 
-`--changes`, `--specs`, and single-item runs never check `lifecycle:`.
+`--changes` and single-item runs never check `lifecycle:`.
 
 **Task checkbox findings**
 
-Progress counts checkboxes and nothing else, so a task file written as plain bullets reads as zero tasks: `openspec list` and `openspec status` report no work, and `openspec archive` has nothing to flag as incomplete. Validate reports a `WARNING` on each tracked task file that lists work without a checkbox:
+Progress counts checkboxes and nothing else, so a task file written as plain bullets reads as zero tasks: `openspec list` and `openspec status` report no work. Validate reports a `WARNING` on each tracked task file that lists work without a checkbox:
 
 ```text
-⚠ [WARNING] tasks.md: This change counts as 0 tasks: no line in its tracked task files is a checkbox, so "openspec list" and "openspec status" report no work and "openspec archive" has nothing to flag as incomplete. Write each task as "- [ ] 1.1 Description".
+⚠ [WARNING] tasks.md: This change counts as 0 tasks: no line in its tracked task files is a checkbox, so "openspec list" and "openspec status" report no work. Write each task as "- [ ] 1.1 Description".
 ```
 
 The warning fires only when the change's whole tracked set holds no checkbox at all. One file of prose beside a real checklist is not reported, and a change mid-authoring keeps its progress the moment a single checkbox exists. `--strict` turns the warning into a failure. The line number is in the `--json` report.
 
 Fenced blocks, HTML comments, YAML front matter and indented code are not scanned, so a pasted terminal sample is never mistaken for a task list.
 
-**Archive merge findings**
-
-For changes, validate runs archive's merge builder against the current main specs without writing files. It reports merge conflicts, such as a missing `MODIFIED` target or a conflicting `ADDED` requirement, as `INFO`:
-
-```text
-ℹ [INFO] api/spec.md: Archive would refuse this delta: api MODIFIED failed for header "### Requirement: Rate limiting" - not found
-```
-
-These findings appear even when validation passes, in both text and JSON output. `INFO` never changes the exit code, including under `--strict`: a missing target may belong to a sibling change that has not archived yet. Deltas already synced into the main specs follow archive's existing merge rules.
-
-This check does not run archive's later merged-spec validation or retirement checks. A clean report does not guarantee that archive will succeed.
-
-If the merge preflight cannot start, an `INFO` finding explains why. Existing validation findings and the exit code stay unchanged.
-
 A failing item lists each issue and the fix:
 
 ```
 Change 'add-rate-limit' has issues
-✗ [ERROR] api/spec.md: ADDED "Rate limiting" must include at least one scenario
+⚠ [WARNING] proposal.md: proposal.md has no scenario. Add a "## Scenarios" section with one "### Scenario: <name>" per behavior, using "- **WHEN**" and "- **THEN**" bullets.
 Next steps:
-  - Ensure change has deltas in specs/: use headers ## ADDED/MODIFIED/REMOVED/RENAMED Requirements
-  - Each requirement MUST include at least one #### Scenario: block
-  - Debug parsed deltas: openspec show add-rate-limit --json --deltas-only
+  - Add a "## Scenarios" section to proposal.md with one "### Scenario: <name>" per behavior
+  - Re-run with --strict to treat warnings as failures
 ```
 
 `--json` prints one report for the run:
@@ -906,7 +805,7 @@ Selects the output for an explicit bulk validation scope:
 
 ```bash
 openspec validate --all --report findings
-openspec validate --archived --report findings --json
+openspec validate --changes --report findings --json
 ```
 
 **Scopes**
@@ -915,11 +814,9 @@ openspec validate --archived --report findings --json
 |---|---|
 | `--all` | `all` |
 | `--changes` | `changes` |
-| `--specs` | `specs` |
-| `--changes --specs`, or `--all` with either flag | `all` |
-| `--archived` | `archived` |
+| `--all`, or `--all` with `--changes` | `all` |
 
-Both explicit report modes reject a positional item name, a missing bulk scope, or archive and active scopes combined.
+Both explicit report modes reject a positional item name or a missing bulk scope.
 
 #### Findings text output
 
@@ -931,7 +828,7 @@ No item findings.
 Totals: 2 passed, 0 failed (2 items)
 ```
 
-Issue-bearing item labels, severity labels, paths, and messages print to stderr. Active-scope failures keep the `Details:` rerun hint after totals. The existing root banner and progress output may precede the report.
+Issue-bearing item labels, severity labels, paths, and messages print to stderr. Failures keep the `Details:` rerun hint after totals. The existing root banner and progress output may precede the report.
 
 #### Findings JSON output
 
@@ -950,8 +847,7 @@ Issue-bearing item labels, severity labels, paths, and messages print to stderr.
   "summary": {
     "totals": { "items": 2, "passed": 2, "failed": 0 },
     "byType": {
-      "change": { "items": 1, "passed": 1, "failed": 0 },
-      "spec": { "items": 1, "passed": 1, "failed": 0 }
+      "change": { "items": 2, "passed": 2, "failed": 0 }
     }
   },
   "root": { "path": "/Users/you/projects/my-app", "source": "nearest" }
@@ -975,7 +871,6 @@ Both explicit report modes reject these requests before root selection or item d
 - An unsupported report value, including an empty string.
 - A positional item name, even with a bulk flag.
 - No explicit bulk scope.
-- `--archived` combined with `--all`, `--changes`, or `--specs`.
 
 In JSON mode, a rejected request exits 1 with only a single-element `status` array. It has no `root` or report payload:
 
@@ -990,7 +885,7 @@ openspec validate --all --report bogus --json
       "severity": "error",
       "code": "invalid_validation_report_request",
       "message": "Unknown validation report 'bogus'.",
-      "fix": "Use --report full|findings with --all, --changes, --specs, or --archived, without an item name. Do not combine archived and active scopes."
+      "fix": "Use --report full|findings with --all or --changes, without an item name."
     }
   ]
 }
@@ -1029,100 +924,6 @@ exit $validationExit
 ```
 
 These custom views keep the full report's keys but omit clean items. They are neither complete full-v1 reports nor the versioned `--report findings` shape.
-
-## openspec archive
-
-Moves a completed change to the archive and updates the main specs.
-
-When working with an AI agent, use the [archive skill](skills.md#openspec-archive-change). The CLI applies fixed merge rules and can reject spec changes that the skill can reconcile in context.
-
-**Maintenance mode:** We'll fix bugs in the deterministic merge implementation but don't plan to add new merge features. Existing CLI workflows remain supported. We intend to replace the merge implementation and will provide a migration path for scripts and CI before making breaking changes. See [#2033](https://github.com/Fission-AI/OpenSpec/issues/2033).
-
-```bash
-openspec archive add-rate-limit -y                # archive one change, merge its deltas
-openspec archive add-rate-limit -y --skip-specs   # archive without touching the specs
-```
-
-With no name, archive prompts you to pick a change. Outside an interactive terminal it exits 1 and prints the rerun command instead.
-
-**Arguments**
-
-| Argument | What it is |
-|---|---|
-| `change-name` | The change to archive, by folder name (`add-rate-limit`). |
-
-**Options**
-
-| Flag | Effect |
-|---|---|
-| `-y, --yes` | Answer yes to every confirmation: spec updates, incomplete tasks, skipped validation. |
-| `--skip-specs` | Archive without touching the main specs (infrastructure, tooling, or doc-only changes). |
-| `--no-validate` | Skip validation. Archive asks you to confirm first, and `-y` answers it. |
-| `--json` | Print a structured result instead of text. Needs `--yes` to confirm spec updates. |
-| `--store <id>` | Use a registered store as the OpenSpec root instead of the current project. |
-
-**Output**
-
-A successful run reports task status, previews the spec updates, applies them, and names the archive folder:
-
-```
-Task status: ✓ Complete
-
-Specs to update:
-  api: update
-Applying changes to openspec/specs/api/spec.md:
-  + 1 added
-Totals: + 1, ~ 0, - 0, → 0
-Specs updated successfully.
-Change 'add-rate-limit' archived as '2026-08-11-add-rate-limit'.
-```
-
-The change folder moves whole to `openspec/changes/archive/2026-08-11-add-rate-limit/`, today's date prefixed to its name. Each delta merges into its main spec: the ADDED requirement above was appended to `openspec/specs/api/spec.md`. Without `-y`, archive shows the preview and asks before updating. Declining still archives the change and leaves the specs alone.
-
-With `--json --yes`:
-
-```json
-{
-  "archive": {
-    "change": "add-rate-limit",
-    "archivedAs": "2026-08-11-add-rate-limit",
-    "path": "/Users/you/projects/my-app/openspec/changes/archive/2026-08-11-add-rate-limit",
-    "specsUpdated": true,
-    "totals": {
-      "added": 1,
-      "modified": 0,
-      "removed": 0,
-      "renamed": 0
-    }
-  },
-  "root": {
-    "path": "/Users/you/projects/my-app",
-    "source": "nearest"
-  }
-}
-```
-
-Archive validates the change first and refuses one that fails:
-
-```
-Validation errors in change delta specs:
-  ✗ ADDED "Rate limiting" must include at least one scenario
-
-Validation failed. Please fix the errors before archiving.
-To skip validation (not recommended), use --no-validate flag.
-```
-
-Incomplete tasks warn but don't block. Interactively archive asks whether to continue, and `-y` continues on its own:
-
-```
-Task status: 1/2 tasks
-Warning: 1 incomplete task(s) found. Continuing due to --yes flag.
-```
-
-**Exit codes**
-
-- `0`: the change was archived, with or without spec updates.
-- `1`: validation failed, the change name is unknown, or a confirmation was needed and no answer could be read.
 
 ## openspec new
 
@@ -1340,20 +1141,19 @@ If one change can't load, the batch continues. Its entry contains `changeName` a
 
 ## openspec instructions
 
-Prints instructions for creating an artifact or a change, applying, or archiving. Your agent runs this during the workflow to fetch the instruction text for its next step.
+Prints instructions for creating an artifact or a change, or applying. Your agent runs this during the workflow to fetch the instruction text for its next step.
 
 ```bash
 openspec instructions create                             # inputs for creating a new change
 openspec instructions proposal --change add-rate-limit   # how to write one artifact
 openspec instructions apply --change add-rate-limit      # how to implement the change
-openspec instructions archive --change add-rate-limit    # inputs for archiving
 ```
 
 **Arguments**
 
 | Argument | What it is |
 |---|---|
-| `artifact` | An artifact id from the schema (`proposal`, `specs`, `design`, `tasks` in `spec-driven`), or the reserved words `create`, `apply`, and `archive`. With `--change` or `--schema`, `create` reads a schema artifact named `create` instead. |
+| `artifact` | An artifact id from the schema (`proposal`, `design`, `tasks` in `spec-driven`), or the reserved words `create` and `apply`. With `--change` or `--schema`, `create` reads a schema artifact named `create` instead. |
 
 **Options**
 
@@ -1411,7 +1211,7 @@ Pause if you hit blockers or need clarification.
 No project context or operation guidance configured.
 ```
 
-When required artifacts are missing, `apply` reports `### ⚠️ Blocked` and names them instead. `archive` prints the change name plus any project context and operation guidance from config. With none configured it says so and nothing more.
+When required artifacts are missing, `apply` reports `### ⚠️ Blocked` and names them instead.
 
 With `--json`, each form returns one object. The artifact form starts:
 
@@ -1434,7 +1234,7 @@ Each `tasks` entry carries `id`, `description`, `done`, `sourcePath`, and `line`
 
 **Lifecycle fields**
 
-`create`, `apply`, and `archive` add an optional `lifecycle` field when [lifecycle actions](../customize/lifecycle-actions.md) are configured for that step's hooks:
+`create` and `apply` add an optional `lifecycle` field when [lifecycle actions](../customize/lifecycle-actions.md) are configured for that step's hooks:
 
 | Field | What it holds |
 |---|---|
@@ -1465,8 +1265,7 @@ When the `lifecycle:` block is invalid, the output carries `lifecycleError` inst
 
 - Create hooks apply across all five creator workflows: New, Propose, Fast-forward, confirmed Explore capture, and Onboard. Failed creation skips completion, and resuming an existing change does not replay Create actions.
 - Blocked Apply skips both checkpoints. Paused Apply skips completion. An already-completed Apply runs only completion again.
-- Archive cancellation or a preflight collision skips both checkpoints. Bulk Archive handles each change separately. Completion follows a successful move, even without spec sync.
-- An initial Archive or Bulk Archive instructions-read failure can continue without actions, but a returned `lifecycleError` stops relevant writes.
+- An initial Apply instructions-read failure can continue without actions, but a returned `lifecycleError` stops relevant writes.
 - Built-in workflows use the initial operation's action list.
 
 **Exit codes**
@@ -1936,10 +1735,8 @@ Share this store by committing and pushing it like any Git repo.
     "openspec/",
     "openspec/specs/",
     "openspec/changes/",
-    "openspec/changes/archive/",
     "openspec/config.yaml",
     "openspec/specs/.gitkeep",
-    "openspec/changes/archive/.gitkeep",
     ".openspec-store/store.yaml"
   ],
   "status": []
@@ -2648,22 +2445,5 @@ add-rate-limit
 | `openspec change show <name>` | `openspec show <name>` |
 | `openspec change list` | `openspec list` |
 | `openspec change validate <name>` | `openspec validate <name>` (all changes: `openspec validate --changes`) |
-
-The verb-first sections document the flags.
-
-## openspec spec
-
-Deprecated noun form of `show`, `list`, and `validate`. Every run warns and points to the verb-first commands, then runs anyway:
-
-```
-Warning: The "openspec spec ..." commands are deprecated. Prefer verb-first commands (e.g., "openspec show", "openspec validate --specs").
-api
-```
-
-| Deprecated | Use instead |
-|---|---|
-| `openspec spec show <id>` | `openspec show <id>` |
-| `openspec spec list` | `openspec list --specs` |
-| `openspec spec validate <id>` | `openspec validate <id>` (all specs: `openspec validate --specs`) |
 
 The verb-first sections document the flags.

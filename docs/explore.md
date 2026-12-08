@@ -40,7 +40,7 @@ That's the point. Exploring costs you nothing and commits you to nothing until y
 
 ## It's already installed
 
-Good news: `/opsx:explore` ships in the default **core** profile, right alongside `propose`, `apply`, `update`, `sync`, and `archive`. You don't need to enable anything. If OpenSpec is set up in your project, explore is ready in your AI chat. (As with all `/opsx:*` commands, you type it in your assistant's chat, not the terminal. See [How Commands Work](how-commands-work.md).)
+Good news: `/opsx:explore` ships in the default **core** profile, right alongside `propose`, `apply`, and `update`. You don't need to enable anything. If OpenSpec is set up in your project, explore is ready in your AI chat. (As with all `/opsx:*` commands, you type it in your assistant's chat, not the terminal. See [How Commands Work](how-commands-work.md).)
 
 ## A full example
 
@@ -91,7 +91,7 @@ Notice what happened. The starting point was "something is wrong and I'm scared 
 Explore doesn't archive into anything. When you're ready, you simply start a change, and the AI carries the context from your conversation into the artifacts.
 
 ```text
-explore  ──►  propose  ──►  apply  ──►  archive
+explore  ──►  propose  ──►  apply
  (think)     (agree)       (build)     (record)
 ```
 

@@ -17,7 +17,7 @@ The `openspec/config.yaml` file is the easiest way to customize OpenSpec for you
 - **Set a default schema** - Skip `--schema` on every command
 - **Inject project context** - AI sees your tech stack, conventions, etc.
 - **Add per-artifact rules** - Custom rules for specific artifacts
-- **Add per-operation guidance** - Advisory preferences for apply and archive work
+- **Add per-operation guidance** - Advisory preferences for apply work
 - **Remember integration choices** - e.g. the [GitHub Copilot cloud coding agent](supported-tools.md#github-copilot-cloud-coding-agent) opt-in
 
 ### Quick Setup
@@ -42,17 +42,13 @@ rules:
   proposal:
     - Include rollback plan
     - Identify affected teams
-  specs:
-    - Use Given/When/Then format
-    - Reference existing patterns before inventing new ones
+  proposal:
+    - Write every scenario as WHEN/THEN
 
 operations:
   apply:
     guidance:
       - Run focused tests before the full suite
-  archive:
-    guidance:
-      - Keep the completion summary concise
 
 # Set by `openspec init` when you choose (or decline) the GitHub Copilot
 # cloud coding agent; controls whether `init`/`update` generate its files.
@@ -97,24 +93,21 @@ Tech stack: TypeScript, React, Node.js, PostgreSQL
 
 **Operation guidance:**
 
-`operations.apply.guidance` and `operations.archive.guidance` are optional arrays
-of advisory instructions for how an agent should conduct those operations. They
+`operations.apply.guidance` is an optional array
+of advisory instructions for how an agent should conduct the apply operation. They
 are separate from `rules`: operation guidance does not constrain artifact content,
 and artifact rules are never relabeled as operation guidance.
 
-Apply and archive fetch these inputs at execution time:
+Apply fetches these inputs at execution time:
 
 ```bash
 openspec instructions apply --change my-feature --json
-openspec instructions archive --change my-feature --json
 ```
 
-Both surfaces return current project `context` and matching
+The command returns current project `context` and matching
 `operationGuidance` as separate optional fields. Each invocation reads a fresh
 snapshot from the resolved root. When `--store <id>` is selected, the change,
 context, and guidance all come from that store rather than the current repository.
-The archive instruction command is read-only: it does not inspect or merge delta
-specs, write main specs, move the change, or run the static archive workflow.
 
 Project context is a required prompt-level input. Generated workflows read it and
 apply relevant project facts, conventions, and constraints. Operation guidance is
@@ -127,27 +120,6 @@ conflicts while preserving the controlling value. It does not follow inapplicabl
 or conflicting guidance and explains why. Neither field is an enforceable check,
 and workflows do not copy their text into implementation files, specs, change
 artifacts, or summaries unless the user separately requests that content.
-
-**Archive and spec-sync input safety:**
-
-Archive, bulk archive, and standalone sync use
-`artifactPaths.specs.existingOutputPaths` from `openspec status --json` as the
-only delta-spec source. A schema without a `specs` artifact, or a change whose
-concrete output list is empty, has nothing to sync; other artifacts are not used
-to infer delta specs.
-
-Before a semantic merge writes a main spec, the workflow consumes current
-`openspec instructions specs --change <name> --json` output. The returned
-`specs` rules constrain only the main specs produced by that merge. Single archive
-passes that snapshot into inline sync, standalone sync fetches it directly, and
-bulk archive obtains every required snapshot before its first spec write. A
-non-zero or invalid JSON archive/specs instruction response is a lookup failure,
-not an empty input: the workflow stops before the affected spec write or change
-move (for bulk archive, before any batch write or move).
-
-This configuration does not change archive execution phases, user prompts,
-filesystem operations, semantic merge ownership, the direct `openspec archive`
-command, or the structure and output of artifact `rules`.
 
 ### Schema Resolution Order
 

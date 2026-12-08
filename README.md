@@ -26,7 +26,7 @@ For the upstream concepts (specs, changes, deltas, CLI), read the [upstream READ
  ────────────────────                   ─────────────────────────            ─────────────────────────
  /openspec-explore      reads only
         │
- /openspec-propose  →  proposal · specs · design · tasks
+ /openspec-propose  →  proposal (with scenarios) · design · tasks
         │                     (quick:  brief.md)
  YOU review the plan ◄─┐
         │ ok    no ────┘
@@ -47,7 +47,6 @@ For the upstream concepts (specs, changes, deltas, CLI), read the [upstream READ
         ◄─────────────────────────────────── verdict comment + label ──────┘  pass · needs-human · not-verified
  YOU merge
         │
- /openspec-archive-change   specs updated, change archived
  /openspec-learn            optional: lessons → Obsidian
  done.sh <sandbox>          removes sandbox (refuses with unpushed commits)
 
@@ -64,7 +63,6 @@ The sandbox scripts (`template.sh`, `apply.sh`, `review.sh`, `done.sh`) live in 
 | `apply` (spec-driven) | sandbox | Features and behavior changes. Asks for base branch and assignee. |
 | `quick` | sandbox | Bug fixes and chores. No questions. Brief goes into the PR body, then the change dir is deleted. |
 | `review` | fresh sandbox | Independent PR review. Never pushes, approves or merges. |
-| `archive`, `sync` | host | Merge spec deltas into `openspec/specs/`. |
 | `learn` | host | Lessons from finished work. Writes a note only when you ask. |
 | `retro` | host | Weekly agent improvement from PR history. |
 

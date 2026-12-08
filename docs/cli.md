@@ -12,8 +12,7 @@ The OpenSpec CLI (`openspec`) provides terminal commands for project setup, vali
 | **Working context** | `context` | Assemble the working set (root + referenced stores) |
 | **Personal worksets** | `workset create`, `workset list`, `workset open`, `workset remove` | Keep and open personal, local working views in your tool |
 | **Browsing** | `list`, `view`, `show` | Explore changes and specs |
-| **Validation** | `validate` | Check changes and specs for issues |
-| **Lifecycle** | `archive` | Finalize completed changes |
+| **Validation** | `validate` | Check changes for issues |
 | **Workflow** | `new change`, `status`, `instructions`, `templates`, `schemas` | Artifact-driven workflow support |
 | **Schemas** | `schema init`, `schema fork`, `schema validate`, `schema which` | Create and manage custom workflows |
 | **Config** | `config` | View and modify settings |
@@ -82,7 +81,7 @@ These options work with all commands:
 
 Initialize OpenSpec in your project. Creates the folder structure and configures AI tool integrations.
 
-Default behavior uses global config defaults: profile `core`, delivery `both`, workflows `propose, explore, apply, update, sync, archive`.
+Default behavior uses global config defaults: profile `core`, delivery `both`, workflows `propose, explore, apply, update`.
 
 ```
 openspec init [path] [options]
@@ -480,7 +479,6 @@ openspec list [options]
 
 | Option | Description |
 |--------|-------------|
-| `--specs` | List specs instead of changes |
 | `--changes` | List changes (default) |
 | `--sort <order>` | Sort by `recent` (default) or `name` |
 | `--json` | Output as JSON |
@@ -490,9 +488,6 @@ openspec list [options]
 ```bash
 # List all active changes
 openspec list
-
-# List all specs
-openspec list --specs
 
 # JSON output for scripts
 openspec list --json
@@ -577,13 +572,11 @@ openspec show add-dark-mode --json
 
 ### `openspec validate`
 
-Validate changes and specs for structural issues, and check a change's MODIFIED requirements against the main specs they would replace.
+Validate changes for structural issues: unknown metadata keys, a proposal with no scenario, and task files whose checkboxes progress cannot count.
 
 ```
 openspec validate [item-name] [options]
 ```
-
-A change with zero spec deltas fails validation unless its `.openspec.yaml` declares `skip_specs: true` (for pure refactors, tooling, or docs work — see [Recipe 5](examples.md#recipe-5-a-refactor-with-no-behavior-change)).
 
 **Arguments:**
 
@@ -595,17 +588,12 @@ A change with zero spec deltas fails validation unless its `.openspec.yaml` decl
 
 | Option | Description |
 |--------|-------------|
-| `--all` | Validate all changes and specs |
+| `--all` | Validate all changes |
 | `--changes` | Validate all changes |
-| `--specs` | Validate all specs |
-| `--archived` | Validate that archived changes have all tasks completed (for pre-commit linting) |
-| `--type <type>` | Specify type when name is ambiguous: `change` or `spec` |
 | `--strict` | Enable strict validation mode |
 | `--json` | Output as JSON |
 | `--concurrency <n>` | Max parallel validations (default: 6, or `OPENSPEC_CONCURRENCY` env) |
 | `--no-interactive` | Disable prompts |
-
-`--archived` is its own scope: it does not validate spec deltas (already applied at archive time), it verifies that every change under `changes/archive/` has all of its `tasks.md` checkboxes ticked, exiting non-zero if any are unchecked. This catches changes that were archived with unfinished work — handy in a pre-commit hook.
 
 **Examples:**
 
@@ -624,9 +612,6 @@ openspec validate --all --json
 
 # Strict validation with increased parallelism
 openspec validate --all --strict --concurrency 12
-
-# Fail if any archived change still has unchecked tasks
-openspec validate --archived
 ```
 
 **Output (text):**
@@ -661,99 +646,6 @@ Validating add-dark-mode...
   }
 }
 ```
-
----
-
-## Lifecycle Commands
-
-### `openspec archive`
-
-Archive a completed change and merge delta specs into main specs.
-
-```
-openspec archive [change-name] [options]
-```
-
-**Arguments:**
-
-| Argument | Required | Description |
-|----------|----------|-------------|
-| `change-name` | No | Change to archive (prompts if omitted; required when nothing can answer the prompt) |
-
-**Options:**
-
-| Option | Description |
-|--------|-------------|
-| `-y, --yes` | Skip confirmation prompts. Required when nothing can answer them — an AI agent, a CI job, or any run with stdin closed |
-| `--skip-specs` | Skip spec updates for one archive run. A change that permanently has no spec deltas should declare `skip_specs: true` in its `.openspec.yaml` instead — it archives with no flag |
-| `--no-validate` | Skip validation (requires confirmation). Also disables capability retirement — with no validator verdict, nothing is retired |
-
-**Examples:**
-
-```bash
-# Interactive archive (asks which change, then confirms)
-openspec archive
-
-# Archive specific change
-openspec archive add-dark-mode
-
-# Archive without prompts (agents, CI, scripts)
-openspec archive add-dark-mode --yes
-
-# Archive a tooling change that doesn't affect specs
-openspec archive update-ci-config --skip-specs
-```
-
-**Retire a capability:** Add the retirement marker to the change metadata:
-
-```yaml
-# openspec/changes/retire-legacy/.openspec.yaml
-schema: spec-driven
-retire_capabilities: true
-```
-
-Then archive the change normally:
-
-```bash
-openspec archive retire-legacy --yes
-```
-
-**Keep your own metadata:** a top-level key starting with a lowercase `x-` is
-yours. OpenSpec never reads, writes or reports it, so `openspec validate
---strict` stays green on a change that carries tool-specific data:
-
-```yaml
-# openspec/changes/add-dark-mode/.openspec.yaml
-schema: spec-driven
-x-tracker: SB-5497
-x-jiraKey: ABC-1
-```
-
-The name after the prefix is yours to choose, in any case or spelling, as long
-as it is not empty and has no whitespace in it. Two limits: the prefix itself is
-lowercase, so `X-Tracker` is still reported, and extensions are top-level only —
-a key inside `initiative:` is rejected whatever it is called. Any other
-unrecognized top-level key is still reported as having no effect.
-
-When the change removes the capability's last requirement, OpenSpec deletes its
-live `spec.md`. Other capability deltas in the same change still update their
-main specs. Without the marker, archive stops before changing any files and
-tells you to add it.
-
-**What it does:**
-
-1. Validates the change (unless `--no-validate`)
-2. Prompts for confirmation (unless `--yes`)
-3. Claims the archive destination before changing any main spec
-4. Validates and merges the active delta specs into `openspec/specs/` — a capability whose last requirement the change removes is retired, and its spec file deleted, but only when the change's `.openspec.yaml` declares `retire_capabilities: true` next to its `schema:`
-5. Moves the change folder to `openspec/changes/archive/YYYY-MM-DD-<name>/`
-6. If a spec mutation or final move fails before a complete archive is secured, restores the specs and leaves or returns the change at its active path
-7. If a verified fallback copy completes but staged-source cleanup fails, retains the complete archive and committed spec state for recovery
-
-**Without a terminal:** an AI agent, a CI job, or any run with stdin closed cannot
-answer step 2, so archive stops before touching anything, exits 1, and names the
-command to rerun — `openspec archive <name> --yes`, carrying whatever other flags
-you passed. Pass `--yes` (and the change name) up front to skip the round trip.
 
 ---
 
@@ -834,8 +726,6 @@ Progress: 2/4 artifacts complete
 [-] tasks (blocked by: design)
 ```
 
-A change that declares `skip_specs: true` shows its specs stage as `[~] specs (skipped: change declares skip_specs)` and excludes it from the progress count.
-
 **Output (JSON):**
 
 ```json
@@ -879,7 +769,7 @@ openspec instructions [artifact] [options]
 
 | Argument | Required | Description |
 |----------|----------|-------------|
-| `artifact` | No | Artifact ID, or workflow input surface: `apply` or `archive` |
+| `artifact` | No | Artifact ID, or workflow input surface: `apply` |
 
 **Options:**
 
@@ -889,9 +779,7 @@ openspec instructions [artifact] [options]
 | `--schema <name>` | Schema override |
 | `--json` | Output as JSON |
 
-**Special cases:** Use `apply` to get task implementation instructions. Use
-`archive` to fetch current, read-only archive inputs (`context` and
-`operationGuidance`) for a valid change; it does not archive or mutate anything.
+**Special cases:** Use `apply` to get task implementation instructions.
 
 **Examples:**
 
@@ -905,9 +793,6 @@ openspec instructions design --change add-dark-mode
 # Get apply/implementation instructions
 openspec instructions apply --change add-dark-mode
 
-# Get current archive operation inputs without archiving
-openspec instructions archive --change add-dark-mode --json
-
 # JSON for agent consumption
 openspec instructions design --change add-dark-mode --json
 ```
@@ -918,7 +803,7 @@ openspec instructions design --change add-dark-mode --json
 - Project context from config
 - Content from dependency artifacts
 - Per-artifact rules from config
-- Current project context and matching operation guidance for `apply`/`archive`
+- Current project context and matching operation guidance for `apply`
 
 Operation inputs are read from the resolved repo or selected store on every
 invocation. Project context is a required prompt-level input: agents read it and
@@ -928,11 +813,7 @@ are applicable and compatible with the built-in workflow. Both fields remain
 separate from explicit user choices, CLI-controlled state, built-in instructions,
 and artifact rules. Conflicting context is reported; conflicting or inapplicable
 guidance is not followed and the reason is explained. These are behavioral
-contracts for generated agents, not enforceable CLI checks. `instructions archive`
-returns only the selected change, optional inputs, and root metadata; it does not
-include the static archive workflow.
-
-For an artifact skipped via `skip_specs: true`, the output is a warning only (JSON adds `skipped`/`warning` fields) — the artifact must not be created.
+contracts for generated agents, not enforceable CLI checks.
 
 ---
 

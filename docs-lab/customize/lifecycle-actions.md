@@ -105,7 +105,7 @@ The response is shown in part, with the handling instructions abbreviated. OpenS
 
 Both `before` and `completed` actions are loaded when the operation starts. They share the agent's context window with its normal work; they do not automatically start separate sessions. Keep actions focused. For substantial reviews that benefit from fresh context, use a separate workflow.
 
-Create and Archive follow the same delivery pattern through their own instruction commands. See the [CLI reference](../reference/cli.md#openspec-instructions) for the full contract.
+Create follows the same delivery pattern through their own instruction commands. See the [CLI reference](../reference/cli.md#openspec-instructions) for the full contract.
 
 ## When actions run
 

@@ -1,6 +1,6 @@
 # Quickstart
 
-> Your first change, from idea to archived, in a new or existing project.
+> Your first change, from idea to merged code, in a new or existing project.
 
 Before you start, you need the CLI on your machine ([Installation](installation.md)) and OpenSpec initialized in your project ([Set up your project](setup.md)).
 
@@ -16,15 +16,14 @@ Decide what the first change needs and leave later architecture choices open. As
 
 ## The loop at a glance
 
-Every change moves through the same five steps: you think the idea through with your agent, it drafts a plan, you correct the plan before any code exists, the agent builds from it, and archiving updates your specs with what shipped.
+Every change moves through the same four steps: you think the idea through with your agent, it drafts a plan, you correct the plan before any code exists, and the agent builds from it.
 
 ```mermaid
 flowchart LR
     explore["1 · Explore<br/>think it through together"] --> propose["2 · Propose<br/>agent drafts the plan"]
     propose --> review["3 · Review<br/>you correct the plan"]
     review --> apply["4 · Apply<br/>agent builds, task by task"]
-    apply --> archive["5 · Archive<br/>specs absorb the change"]
-    archive -. "next change" .-> explore
+    apply -. "next change" .-> explore
 ```
 
 Every prompt below goes in your AI chat, the same place you ask for code. The examples use plain language so they work across tools. You can also invoke a skill directly; the syntax varies by tool ([supported tools](../reference/supported-tools.md)).
@@ -44,7 +43,7 @@ Use it when you're not sure how to do something, want to know where a change sta
 ```text
 /openspec what should I do next on add-rate-limiting?
 /openspec how do I make proposals always list what's out of scope?
-/openspec finish the tasks on add-rate-limiting, then archive it
+/openspec finish the tasks on add-rate-limiting
 ```
 
 It's installed with every [profile](../customize/profiles.md). If a request needs a skill you haven't installed, it tells you which skill to add.
@@ -114,87 +113,27 @@ The agent reads the change folder, then works through `tasks.md`, checking off e
 - **Plan turned out wrong?** Fix the artifacts (either way from step 3), then continue applying.
 - **Progress** lives in the `tasks.md` checkboxes. There is no hidden state.
 
-## Step 5: Archive
+## What you have at the end
 
-Archiving does two things: it updates your main specs with the change's requirements, and it moves the change folder into the archive folder (in `/openspec/changes/archive/*`).
-
-When every box in `tasks.md` is checked, in your AI chat:
-
-```text
-Archive the add-rate-limiting change.
-```
-
-Step through what archiving does:
+The change folder is plain markdown beside your code. Commit it with the code and nothing else about your workflow changes:
 
 ```file-steps
 ## The finished change
-> Implementation is done. The delta spec (what this change adds) still sits inside the change folder; specs/ doesn't know about rate limiting yet.
+> Implementation is done. The proposal, with its acceptance scenarios, stays in the change folder next to the design and the tasks.
   openspec/
-  ├── specs/                                   (no rate-limiting spec yet)
   └── changes/
       └── add-rate-limiting/
-          ├── proposal.md
-          ├── tasks.md                         every box checked
-          └── specs/
-              └── rate-limiting/
-                  └── spec.md                  the delta: ADDED requirements
-
-## Requirements land in specs/
-> Each requirement in the delta lands in the main spec: added ones append, modified ones replace their old version. A new capability gets a new spec file.
-  openspec/
-  ├── specs/
-+ │   └── rate-limiting/
-+ │       └── spec.md                          gains "Requirement: Rate limiting"
-  └── changes/
-      └── add-rate-limiting/
-          └── specs/
-              └── rate-limiting/
-                  └── spec.md                  the delta, source of the merge
-
-## The folder moves to archive/
-> The whole change folder, delta included, moves into the archive under a date prefix. Nothing is deleted.
-  openspec/
-  ├── specs/
-  │   └── rate-limiting/
-  │       └── spec.md
-  └── changes/
--     └── add-rate-limiting/
-+     └── archive/
-+         └── 2026-08-08-add-rate-limiting/
-+             ├── proposal.md
-+             ├── tasks.md
-+             └── specs/rate-limiting/spec.md
-
-## Specs describe the system as built
-> changes/ is clear for the next change. specs/ is the source of truth for what the system does; archive/ is the history of how it got there.
-  openspec/
-  ├── specs/
-  │   └── rate-limiting/
-  │       └── spec.md                          the spec as built
-  └── changes/
-      └── archive/
-          └── 2026-08-08-add-rate-limiting/
+          ├── proposal.md                      why, what changes, scenarios
+          ├── design.md
+          └── tasks.md                         every box checked
 ```
 
-Git is a separate concern. Commit the change folder with the code, and nothing else about your workflow changes.
-
-### Keep or prune archived changes
-
-`openspec/changes/archive/` keeps the proposal, design, tasks, and delta for each finished change. In the archive flow above, the delta has already updated `openspec/specs/`.
-
-- **Keep the whole change folder** when you want a self-contained record in the current checkout.
-- **Remove an archived change's `specs/` folder** when Git is your spec history. Commit the archive first, then delete `openspec/changes/archive/<change>/specs/`. The proposal, design, and tasks remain in the checkout. `openspec validate --archived` still works because it checks task completion, not applied deltas.
-- **Remove the whole change folder** only when you no longer need its proposal, design, or task history in the checkout. The current specs do not change, but `openspec validate --archived` and searches of the checkout no longer include that change.
-
-> [!WARNING]
-> Keep the archive commit in your repository history if you want Git to retain the deleted files. Squashing the archive and cleanup commits together removes that intermediate snapshot.
-
-OpenSpec does not prune archived changes automatically or provide a retention setting.
+OpenSpec does not move or merge the change folder for you. Keep it while it helps the review, and delete it when you no longer need it.
 
 ## Going further
 
-- [Delta specs](../reference/schemas/spec-driven/index.md#delta-specs-specmd): how to write the behavior changes in a delta spec.
-- [Profiles](../customize/profiles.md): optional workflows beyond the core set (verify before archive, incremental planning).
+- [spec-driven schema](../reference/schemas/spec-driven/index.md): how the proposal, design, and tasks fit together.
+- [Profiles](../customize/profiles.md): optional workflows beyond the core set (verify before merge, incremental planning).
 
 ## Advanced guides
 
@@ -204,4 +143,4 @@ Not written yet; guides we plan to add:
 
 - **Prototype first**: spike the code before any spec, then backfill the proposal from what the prototype taught you.
 - **Building iteratively**: a sequence of small changes instead of one big proposal.
-- **Revising an implemented change**: the plan needs to move again after apply, but the change hasn't merged or archived yet.
+- **Revising an implemented change**: the plan needs to move again after apply, but the change hasn't merged yet.

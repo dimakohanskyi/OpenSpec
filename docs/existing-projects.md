@@ -19,7 +19,6 @@ Then, in your AI chat:
 /opsx:explore            # optional: have the AI read the area you'll touch
 /opsx:propose <a real, small change you actually need>
 /opsx:apply
-/opsx:archive
 ```
 
 Your specs now describe exactly the part of the system that change touched, and nothing more. That's correct. You're done worrying about the other 80,000 lines.
@@ -62,7 +61,7 @@ Notice the AI now understands your actual structure, so the proposal it writes w
 You: /opsx:propose add-api-rate-limiting
 ```
 
-**Step 3: Build and archive** with `/opsx:apply` and `/opsx:archive`, same as any change. After archiving, you have a real spec for your rate-limiting behavior, born from a change you needed anyway.
+**Step 3: Build** with `/opsx:apply`, same as any change. You end up with a proposal that states your rate-limiting behavior as scenarios, born from a change you needed anyway.
 
 ## Prefer a guided tour? Use onboard
 
