@@ -67,9 +67,13 @@ In both branches, never create the root as a side effect: do not run `openspec i
 
 6. **Apply**
 
+   Sandbox check: Run `echo "$SANDBOX_NAME"`. If it prints nothing, you are on the host: stop now. Do not edit files, run tests, start containers, create branches or worktrees, commit, or push. Tell the user to run `sandbox/apply.sh <repo-dir> <change-name>` from the hyperflow folder, then run this skill again inside that sandbox. The Copilot CLI command sandbox (`/sandbox`) is not this sandbox. If the user disables it, the check still applies.
+
    ```bash
    openspec instructions apply --change "<name>" --json
    ```
+
+   Read the full output. Never pipe it through `head`, `tail`, or a byte limit: the `instruction` field comes after the task list, and it holds the required steps (base branch, Jira, branch, commit, PR).
 
    Follow the returned `instruction` from START to the final report: the escalation check, base branch, Jira, branch, tasks, commit, push, PR, and deletion of the change directory. Read `context` and apply it. Mark each task `- [ ]` → `- [x]` at its `sourcePath` and `line` as you finish it. Where the general apply workflow says to pause and ask, stop and report `STATUS: BLOCKED` instead.
 
