@@ -1361,7 +1361,7 @@ ${OPENSPEC_MARKERS.end}`);
       expect(LEGACY_SLASH_COMMAND_PATHS['kilocode']).toEqual({
         type: 'files',
         pattern: [
-          ...ALL_WORKFLOWS.map(workflow => `.kilocode/workflows/opsx-${workflow}.md`),
+          ...[...ALL_WORKFLOWS, 'sync', 'archive', 'bulk-archive'].map(workflow => `.kilocode/workflows/opsx-${workflow}.md`),
           '.kilocode/workflows/openspec-proposal.md',
           '.kilocode/workflows/openspec-apply.md',
           '.kilocode/workflows/openspec-archive.md',

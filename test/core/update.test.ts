@@ -332,7 +332,7 @@ describe('UpdateCommand', () => {
       }
       setMockConfig({
         featureFlags: {}, profile: 'custom', delivery: 'both',
-        workflows: ['propose', 'explore', 'apply', 'update', 'sync', 'archive', 'new', 'verify'],
+        workflows: ['propose', 'explore', 'apply', 'update', 'new', 'verify'],
       });
       const consoleSpy = vi.spyOn(console, 'log');
 
@@ -437,10 +437,8 @@ describe('UpdateCommand', () => {
           expectedShared.push(
             'openspec',
             'openspec-apply-change',
-            'openspec-archive-change',
             'openspec-explore',
             'openspec-propose',
-            'openspec-sync-specs',
             'openspec-update-change'
           );
           expect(consoleSpy.mock.calls.flat().map(String)
@@ -832,8 +830,6 @@ metadata:
         'openspec-explore',
         'openspec-apply-change',
         'openspec-update-change',
-        'openspec-sync-specs',
-        'openspec-archive-change',
       ]) {
         await writeReleasedSkill(path.join(testDir, '.codex', 'skills'), name);
       }
@@ -1281,13 +1277,11 @@ metadata:
 
       await updateCommand.execute(testDir);
 
-      // Verify core profile skill files were created/updated (propose, explore, apply, update, sync, archive)
+      // Verify core profile skill files were created/updated (propose, explore, apply, update)
       const coreSkillNames = [
         'openspec-explore',
         'openspec-apply-change',
         'openspec-update-change',
-        'openspec-sync-specs',
-        'openspec-archive-change',
         'openspec-propose',
       ];
 
@@ -1307,7 +1301,6 @@ metadata:
         'openspec-new-change',
         'openspec-continue-change',
         'openspec-ff-change',
-        'openspec-bulk-archive-change',
         'openspec-verify-change',
       ];
 
@@ -1520,7 +1513,7 @@ metadata:
         path.join(testDir, '.agents', 'skills', 'openspec-apply-change', 'SKILL.md'),
         'utf-8'
       );
-      expect(skillContent).toContain('ask to archive this change');
+      expect(skillContent).toContain('Review the completed work.');
       expect(skillContent).not.toMatch(/\/opsx[:-]/);
       expect(getConfiguredToolsForProfileSync(testDir)).toContain('codeassistant');
 
@@ -1531,7 +1524,7 @@ metadata:
 
     it('should set up skills for a commands-only Claude install and remove its generated commands', async () => {
       setMockConfig({ featureFlags: {}, profile: 'core', delivery: 'commands' });
-      const coreCommandIds = ['explore', 'apply', 'update', 'sync', 'archive', 'propose'];
+      const coreCommandIds = ['explore', 'apply', 'update', 'propose'];
       const commandFiles: string[] = [];
       for (const cmdId of coreCommandIds) {
         commandFiles.push(await writeGeneratedCommand(testDir, 'claude', cmdId, coreCommandIds));
@@ -1544,7 +1537,7 @@ metadata:
         expect(await FileSystemUtils.fileExists(file)).toBe(false);
       }
       expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Removed: 6 command files (OpenSpec 2.0 installs skills only)')
+        expect.stringContaining('Removed: 4 command files (OpenSpec 2.0 installs skills only)')
       );
       expect(await fs.readFile(
         path.join(testDir, '.claude', 'skills', 'openspec-propose', 'SKILL.md'), 'utf-8'
@@ -1682,7 +1675,7 @@ metadata:
 
     it('should move a commands-only OpenCode install to skills once', async () => {
       setMockConfig({ featureFlags: {}, profile: 'core', delivery: 'commands' });
-      const coreCommandIds = ['explore', 'apply', 'update', 'sync', 'archive', 'propose'];
+      const coreCommandIds = ['explore', 'apply', 'update', 'propose'];
       const commands: string[] = [];
       for (const commandId of coreCommandIds) {
         commands.push(await writeGeneratedCommand(testDir, 'opencode', commandId, coreCommandIds));
@@ -2798,32 +2791,31 @@ ${OPENSPEC_MARKERS.end}
       )).toBe(false);
     });
 
-    it.each([
-      ['opsx-archive.md', 'openspec-archive-change'],
-      ['opsx-bulk-archive.md', 'openspec-bulk-archive-change'],
-    ])('should include sync when replacing legacy Codex %s', async (promptName, archiveSkill) => {
-      setMockConfig({
-        featureFlags: {},
-        profile: 'core',
-        delivery: 'skills',
-      });
+    it.each(['opsx-archive.md', 'opsx-bulk-archive.md', 'opsx-sync.md'])(
+      'should remove the legacy Codex prompt of a removed workflow, %s, without a replacement skill',
+      async (promptName) => {
+        setMockConfig({
+          featureFlags: {},
+          profile: 'core',
+          delivery: 'skills',
+        });
 
-      const promptDir = path.join(process.env.CODEX_HOME!, 'prompts');
-      const managedPrompt = path.join(promptDir, promptName);
-      await fs.mkdir(promptDir, { recursive: true });
-      await fs.writeFile(managedPrompt, releasedCodexPrompt(promptName));
+        const promptDir = path.join(process.env.CODEX_HOME!, 'prompts');
+        const managedPrompt = path.join(promptDir, promptName);
+        await fs.mkdir(promptDir, { recursive: true });
+        await fs.writeFile(managedPrompt, releasedCodexPrompt(promptName));
 
-      const forceUpdateCommand = new UpdateCommand({ force: true });
-      await forceUpdateCommand.execute(testDir);
+        const forceUpdateCommand = new UpdateCommand({ force: true });
+        await forceUpdateCommand.execute(testDir);
 
-      expect(await FileSystemUtils.fileExists(managedPrompt)).toBe(false);
-      expect(await FileSystemUtils.fileExists(
-        path.join(testDir, '.agents', 'skills', archiveSkill, 'SKILL.md')
-      )).toBe(true);
-      expect(await FileSystemUtils.fileExists(
-        path.join(testDir, '.agents', 'skills', 'openspec-sync-specs', 'SKILL.md')
-      )).toBe(true);
-    });
+        expect(await FileSystemUtils.fileExists(managedPrompt)).toBe(false);
+        for (const skill of ['openspec-archive-change', 'openspec-bulk-archive-change', 'openspec-sync-specs']) {
+          expect(await FileSystemUtils.fileExists(
+            path.join(testDir, '.agents', 'skills', skill, 'SKILL.md')
+          )).toBe(false);
+        }
+      }
+    );
 
     it('should print a skill-based getting-started menu when a legacy upgrade newly configures codex', async () => {
       setMockConfig({
@@ -3400,8 +3392,6 @@ More user content after markers.
         'openspec-propose',
         'openspec-explore',
         'openspec-apply-change',
-        'openspec-sync-specs',
-        'openspec-archive-change',
       ];
 
       const skillsDir = path.join(testDir, '.claude', 'skills');
@@ -3472,7 +3462,7 @@ More user content after markers.
       await new InitCommand({ tools: 'easycode', force: true }).execute(testDir);
 
       // Commands 1.x generated for the core profile, beside the user's own.
-      const coreWorkflows = ['propose', 'explore', 'apply', 'update', 'sync', 'archive'];
+      const coreWorkflows = ['propose', 'explore', 'apply', 'update'];
       for (const workflow of coreWorkflows) {
         await writeGeneratedCommand(testDir, 'easycode', workflow, coreWorkflows);
       }
@@ -3588,63 +3578,36 @@ More user content after markers.
       )).toBe(false);
     });
 
-    it.each(['skills', 'commands', 'both'] as const)(
-      'should repair an archive profile missing sync from a 1.x install with %s',
-      async (surfaces) => {
-        const workflows = ['propose', 'explore', 'apply', 'archive'];
-        setMockConfig({ featureFlags: {}, profile: 'custom', delivery: 'both', workflows });
+    it('should delete the skills of the removed archive and sync workflows, as 1.16.0 wrote them', async () => {
+      setMockConfig({
+        featureFlags: {},
+        profile: 'custom',
+        delivery: 'both',
+        workflows: ['propose', 'explore', 'apply', 'update', 'archive', 'sync'],
+      });
 
-        const archiveSkill = path.join(
-          testDir,
-          '.claude',
-          'skills',
-          'openspec-archive-change',
-          'SKILL.md'
-        );
-        let archiveCommand: string | undefined;
-        if (surfaces !== 'commands') {
-          await fs.mkdir(path.dirname(archiveSkill), { recursive: true });
-          await fs.writeFile(archiveSkill, 'old archive skill');
-        }
-        if (surfaces !== 'skills') {
-          archiveCommand = await writeGeneratedCommand(testDir, 'claude', 'archive', workflows);
-        }
-
-        const consoleSpy = vi.spyOn(console, 'log');
-
-        await updateCommand.execute(testDir);
-
-        const calls = consoleSpy.mock.calls.map(call =>
-          call.map(arg => String(arg)).join(' ')
-        );
-        expect(calls.some(call =>
-          call.includes('Your custom profile is missing 1 core workflow: update')
-        )).toBe(true);
-        expect(calls.some(call =>
-          call.includes('openspec config profile core')
-        )).toBe(true);
-
-        // Sync is installed as a skill, never as a command.
-        expect(await FileSystemUtils.fileExists(
-          path.join(testDir, '.claude', 'skills', 'openspec-sync-specs', 'SKILL.md')
-        )).toBe(true);
-        expect(await FileSystemUtils.fileExists(
-          path.join(testDir, '.claude', 'commands', 'opsx', 'sync.md')
-        )).toBe(false);
-        if (archiveCommand) {
-          expect(await FileSystemUtils.fileExists(archiveCommand)).toBe(false);
-        }
-
-        consoleSpy.mockRestore();
+      const removed: string[] = [];
+      for (const name of ['openspec-archive-change', 'openspec-sync-specs', 'openspec-bulk-archive-change']) {
+        removed.push(await writeReleasedSkill(path.join(testDir, '.claude', 'skills'), name));
       }
-    );
+      await writeReleasedSkill(path.join(testDir, '.claude', 'skills'), 'openspec-explore');
+
+      await updateCommand.execute(testDir);
+
+      for (const skill of removed) {
+        expect(await FileSystemUtils.fileExists(skill)).toBe(false);
+      }
+      expect(await FileSystemUtils.fileExists(
+        path.join(testDir, '.agents', 'skills', 'openspec-explore', 'SKILL.md')
+      )).toBe(true);
+    });
 
     it('should list a single missing core workflow when custom profile lacks only update', async () => {
       setMockConfig({
         featureFlags: {},
         profile: 'custom',
         delivery: 'both',
-        workflows: ['propose', 'explore', 'apply', 'sync', 'archive'],
+        workflows: ['propose', 'explore', 'apply'],
       });
 
       const initCommand = new InitCommand({ tools: 'claude', force: true });
@@ -3672,7 +3635,7 @@ More user content after markers.
         featureFlags: {},
         profile: 'custom',
         delivery: 'both',
-        workflows: ['propose', 'explore', 'apply', 'update', 'sync', 'archive', 'verify'],
+        workflows: ['propose', 'explore', 'apply', 'update', 'verify'],
       });
 
       const initCommand = new InitCommand({ tools: 'claude', force: true });
@@ -3709,7 +3672,7 @@ More user content after markers.
       );
       const note = calls.find(call => call.includes('more workflows are available'));
       expect(note).toBeTruthy();
-      for (const workflow of ['new', 'continue', 'ff', 'bulk-archive', 'verify', 'onboard']) {
+      for (const workflow of ['new', 'continue', 'ff', 'verify', 'onboard']) {
         expect(note).toContain(workflow);
       }
 
@@ -3721,7 +3684,7 @@ More user content after markers.
         featureFlags: {},
         profile: 'custom',
         delivery: 'both',
-        workflows: ['propose', 'explore', 'apply', 'sync', 'archive'],
+        workflows: ['propose', 'explore', 'apply'],
       });
 
       const initCommand = new InitCommand({ tools: 'claude', force: true });
@@ -3942,10 +3905,8 @@ More user content after markers.
       expect(await openspecSkills()).toEqual([
         'openspec',
         'openspec-apply-change',
-        'openspec-archive-change',
         'openspec-explore',
         'openspec-propose',
-        'openspec-sync-specs',
         'openspec-update-change',
       ]);
       expect((await fs.readdir(skillsDir)).sort()).toEqual([...(await openspecSkills()), 'openspec-custom'].sort());
@@ -4104,7 +4065,7 @@ content
     });
 
     it('should remove workflows outside profile during update sync', async () => {
-      // Set core profile (propose, explore, apply, sync, archive)
+      // Set core profile (propose, explore, apply, update)
       setMockConfig({
         featureFlags: {},
         profile: 'core',

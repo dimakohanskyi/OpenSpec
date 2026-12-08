@@ -11,7 +11,7 @@ import type { Profile } from './global-config.js';
  * Core workflows included in the 'core' profile.
  * These provide the streamlined experience for new users.
  */
-export const CORE_WORKFLOWS = ['propose', 'explore', 'apply', 'update', 'sync', 'archive'] as const;
+export const CORE_WORKFLOWS = ['propose', 'explore', 'apply', 'update'] as const;
 
 /**
  * All available workflows in the system.
@@ -24,9 +24,6 @@ export const ALL_WORKFLOWS = [
   'apply',
   'update',
   'ff',
-  'sync',
-  'archive',
-  'bulk-archive',
   'verify',
   'onboard',
   'learn',
@@ -34,6 +31,12 @@ export const ALL_WORKFLOWS = [
   'retro',
   'review',
 ] as const;
+
+/**
+ * Workflows earlier releases installed and this one removed. They are in no
+ * profile. Update and cleanup still look for their files, to delete them.
+ */
+export const RETIRED_WORKFLOWS = ['sync', 'archive', 'bulk-archive'] as const;
 
 export type WorkflowId = (typeof ALL_WORKFLOWS)[number];
 export type CoreWorkflowId = (typeof CORE_WORKFLOWS)[number];
@@ -61,27 +64,18 @@ export function withRouter(workflows: readonly string[]): readonly string[] {
  * Resolves which workflows should be active for a given profile configuration.
  *
  * - 'core' profile always returns CORE_WORKFLOWS
- * - 'custom' profile returns the provided customWorkflows and required dependencies
+ * - 'custom' profile returns the provided customWorkflows, without ids that no longer exist
  */
 export function getProfileWorkflows(
   profile: Profile,
   customWorkflows?: string[]
 ): readonly string[] {
   if (profile === 'custom') {
-    const workflows = customWorkflows ?? [];
-    const syncDependentIndex = workflows.findIndex(
-      (workflow) => workflow === 'archive' || workflow === 'bulk-archive'
+    // Ids a release removed (`sync`, `archive`, `bulk-archive`) stay in old
+    // global configs. Drop them instead of failing.
+    return (customWorkflows ?? []).filter((workflow) =>
+      (ALL_WORKFLOWS as readonly string[]).includes(workflow)
     );
-
-    if (syncDependentIndex !== -1 && !workflows.includes('sync')) {
-      return [
-        ...workflows.slice(0, syncDependentIndex),
-        'sync',
-        ...workflows.slice(syncDependentIndex),
-      ];
-    }
-
-    return workflows;
   }
   return CORE_WORKFLOWS;
 }

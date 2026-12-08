@@ -25,9 +25,6 @@ const NATURAL_VERB_BY_WORKFLOW: Record<string, string> = {
   apply: 'apply',
   update: 'update change',
   ff: 'ff',
-  sync: 'sync',
-  archive: 'archive',
-  'bulk-archive': 'bulk-archive',
   verify: 'verify',
   onboard: 'onboard',
   propose: 'propose',
@@ -48,10 +45,6 @@ const NATURAL_VERB_BY_WORKFLOW: Record<string, string> = {
  * in its description.
  */
 const DELIBERATE_CLI_PHRASE_CLAIMS: Record<string, string> = {
-  'openspec archive':
-    'both archive and merge delta specs, but the workflow confirms with the user and verifies the merge capability-by-capability before anything moves, where the bare command does it in one shot; an agent asked to archive should take the checked path',
-  'openspec archive all': 'same, for several changes at once (bulk-archive)',
-  'openspec archive these changes': 'same, for several changes at once (bulk-archive)',
   'openspec new change':
     'the new-change workflow runs this exact CLI command as its first step, then continues with the artifacts',
   'openspec update change':
@@ -64,10 +57,6 @@ const DELIBERATE_CLI_PHRASE_CLAIMS: Record<string, string> = {
  * the reason it is safe; anything undeclared is an accidental misroute.
  */
 const DELIBERATE_PHRASE_SHADOWING: Record<string, string> = {
-  'openspec archive < openspec archive all':
-    'plural requests are claimed explicitly by bulk-archive so they outweigh the bare literal',
-  'openspec archive < openspec archive these changes':
-    'plural requests are claimed explicitly by bulk-archive so they outweigh the bare literal',
 };
 
 /**
@@ -148,7 +137,7 @@ describe('workflow verb triggers', () => {
     // blind spot that scanning src/cli/index.ts for `.command('…')` had: these
     // seven groups are registered from their own modules.
     const names = collectCommandNames(program);
-    for (const known of ['init', 'update', 'archive', 'new', 'validate', 'list']) {
+    for (const known of ['init', 'update', 'new', 'validate', 'list']) {
       expect(names, `CLI command "${known}" is missing`).toContain(known);
     }
     for (const delegated of ['spec', 'config', 'schema', 'store', 'doctor', 'context', 'workset']) {

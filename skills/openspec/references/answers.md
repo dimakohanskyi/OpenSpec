@@ -4,16 +4,14 @@ Use this when the user asks how OpenSpec works or how to set it up. Check an ans
 
 ## Where things live
 
-- `openspec/specs/<capability>/spec.md`: how the system behaves today, as requirements with scenarios.
-- `openspec/changes/<name>/`: one planned change. Usually `proposal.md`, `specs/` (the spec updates), `design.md` (optional), and `tasks.md`.
-- `openspec/changes/archive/`: finished changes.
+- `openspec/changes/<name>/`: one planned change. Usually `proposal.md` (with its scenarios), `design.md` (optional), and `tasks.md`.
 - `openspec/config.yaml`: the project's schema, `context` lines every agent reads, and per-artifact `rules`.
 
 ## Checking things
 
-- What is in progress: `openspec list`. The specs: `openspec list --specs`.
+- What is in progress: `openspec list`.
 - Where one change stands: `openspec status --change "<name>"`.
-- Read a change or a spec: `openspec show "<name>"`.
+- Read a change: `openspec show "<name>"`.
 - Check the files are well formed: `openspec validate "<name>"`, or `openspec validate --all`.
 - A dashboard of everything: `openspec view`.
 
@@ -29,13 +27,13 @@ Use this when the user asks how OpenSpec works or how to set it up. Check an ans
 
 Configure `lifecycle` in the project's `openspec/config.yaml`, or in the selected store's config. Define each action under `actions` with `instructions` and an optional `title` and `description`. Under `triggers`, add `on`, `action` (the action ID), and `mode`.
 
-Choose `on` based on when the user wants the action to run. Use `change.create.before` or `change.create.completed` for creation, `change.apply.before` or `change.apply.completed` for implementation, and `change.archive.before` or `change.archive.completed` for archiving. Create completes before the first planning artifact. Use `auto` to run the action automatically or `suggest` to ask first.
+Choose `on` based on when the user wants the action to run. Use `change.create.before` or `change.create.completed` for creation, and `change.apply.before` or `change.apply.completed` for implementation. Create completes before the first planning artifact. Use `auto` to run the action automatically or `suggest` to ask first.
 
 Preserve existing actions and triggers. Confirm the proposed configuration with the user before editing. Validate it with `openspec lifecycle actions`, adding `--store <id>` for a selected store.
 
 ## Stores
 
-A store is a separate OpenSpec repository registered on this machine, for specs that live outside the code. `openspec store --help` lists its commands. Most commands accept `--store <id>` to work in a store instead of this project.
+A store is a separate OpenSpec repository registered on this machine, for changes that live outside the code. `openspec store --help` lists its commands. Most commands accept `--store <id>` to work in a store instead of this project.
 
 ## Something is wrong
 

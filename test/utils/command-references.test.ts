@@ -95,9 +95,6 @@ Finally /opsx-apply to implement`;
       'apply',
       'update',
       'ff',
-      'sync',
-      'archive',
-      'bulk-archive',
       'verify',
       'explore',
       'onboard',
@@ -115,8 +112,8 @@ Finally /opsx-apply to implement`;
       // The whole `/opsx:` is consumed, so no stray slash survives: it is
       // `@opsx-apply`, never `/@opsx-apply` or `@/opsx-apply`.
       expect(transformCommandInvocations('/opsx:apply', FLAT_AT)).toBe('@opsx-apply');
-      expect(transformCommandInvocations('Run `/opsx:archive` when done.', FLAT_AT)).toBe(
-        'Run `@opsx-archive` when done.'
+      expect(transformCommandInvocations('Run `/opsx:verify` when done.', FLAT_AT)).toBe(
+        'Run `@opsx-verify` when done.'
       );
     });
 
@@ -142,9 +139,6 @@ describe('transformToSkillReferences', () => {
       ['apply', '/openspec-apply-change'],
       ['update', '/openspec-update-change'],
       ['ff', '/openspec-ff-change'],
-      ['sync', '/openspec-sync-specs'],
-      ['archive', '/openspec-archive-change'],
-      ['bulk-archive', '/openspec-bulk-archive-change'],
       ['verify', '/openspec-verify-change'],
       ['onboard', '/openspec-onboard'],
       ['propose', '/openspec-propose'],
@@ -165,8 +159,8 @@ describe('transformToSkillReferences', () => {
     });
 
     it('should transform multiple command references', () => {
-      const input = 'Run /opsx:apply then /opsx:archive';
-      const expected = 'Run /openspec-apply-change then /openspec-archive-change';
+      const input = 'Run /opsx:apply then /opsx:verify';
+      const expected = 'Run /openspec-apply-change then /openspec-verify-change';
       expect(transformToSkillReferences(input)).toBe(expected);
     });
 
@@ -204,12 +198,6 @@ Then /openspec-apply-change to implement`;
       const input = '/ops:new opsx: /other:command';
       expect(transformToSkillReferences(input)).toBe(input);
     });
-
-    it('should transform longest matching command (bulk-archive vs archive)', () => {
-      const input = '/opsx:bulk-archive and /opsx:archive';
-      const expected = '/openspec-bulk-archive-change and /openspec-archive-change';
-      expect(transformToSkillReferences(input)).toBe(expected);
-    });
   });
 });
 
@@ -224,8 +212,8 @@ describe('getSkillReferenceTransformer', () => {
   it('uses /skill:<name> for Kimi Code, per its documented invocation syntax', () => {
     const transformer = getSkillReferenceTransformer('kimi');
     expect(transformer('/opsx:propose')).toBe('/skill:openspec-propose');
-    expect(transformer('Run `/opsx:apply` then /opsx:archive')).toBe(
-      'Run `/skill:openspec-apply-change` then /skill:openspec-archive-change'
+    expect(transformer('Run `/opsx:apply` then /opsx:verify')).toBe(
+      'Run `/skill:openspec-apply-change` then /skill:openspec-verify-change'
     );
     expect(transformer('/opsx:unknown-command')).toBe('/opsx:unknown-command');
   });
@@ -239,8 +227,8 @@ describe('getSkillReferenceTransformer', () => {
   it.each(['gsd', 'rovodev', 'codeassistant'])('uses natural-language skill references for %s', (toolId) => {
     const transformer = getSkillReferenceTransformer(toolId);
     expect(transformer('/opsx:propose')).toBe('the openspec-propose skill');
-    expect(transformer('Run `/opsx:apply` then /opsx:archive')).toBe(
-      'Run `the openspec-apply-change skill` then the openspec-archive-change skill'
+    expect(transformer('Run `/opsx:apply` then /opsx:verify')).toBe(
+      'Run `the openspec-apply-change skill` then the openspec-verify-change skill'
     );
     // No `/openspec-*` or other slash-command form is ever emitted.
     expect(transformer('/opsx:propose')).not.toMatch(/\/openspec-/);

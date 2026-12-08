@@ -333,19 +333,19 @@ describe('update-change templates', () => {
   });
 
   it('ends with next-step guidance and never acts on it (3.5)', () => {
-    const completedArchiveHandoff = 'Review the completed work, then ask to archive this change.';
+    const completedHandoff = 'Review the completed work.';
 
     for (const [label, body] of bodies) {
       expect(body, label).toContain('guidance only - NEVER act on it');
       expect(body, label).toMatch(
-        /^   - Everything done and implemented -> Review the completed work, then ask to archive this change\.$/m
+        /^   - Everything done and implemented -> Review the completed work\.$/m
       );
       expect(body, label).not.toContain('openspec archive');
       expect(body, label).toContain('the code may no longer match the revised plan');
     }
 
-    expect(getApplyChangeSkillTemplate().instructions).toContain(completedArchiveHandoff);
-    expect(getOpsxApplyCommandTemplate().content).toContain(completedArchiveHandoff);
+    expect(getApplyChangeSkillTemplate().instructions).toContain(completedHandoff);
+    expect(getOpsxApplyCommandTemplate().content).toContain(completedHandoff);
   });
 
   it('shows the next ready artifact and how to get its instructions', () => {

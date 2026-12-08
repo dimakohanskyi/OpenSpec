@@ -35,7 +35,7 @@ vi.mock('../../src/utils/interactive.js', async (importOriginal) => {
 async function write1xCommands(
   projectDir: string,
   toolId: string,
-  workflows: readonly string[] = ['propose', 'explore', 'apply', 'update', 'sync', 'archive'],
+  workflows: readonly string[] = ['propose', 'explore', 'apply', 'update'],
   root?: { from: string; to: string }
 ): Promise<void> {
   const adapter = CommandAdapterRegistry.get(toolId)!;
@@ -240,12 +240,12 @@ describe('openspec update --dry-run', () => {
     const changes = await expectPlanMatchesRealUpdate();
 
     expect(changes).toContainEqual({
-      path: '.agents/skills/openspec-archive-change/SKILL.md',
+      path: '.agents/skills/openspec-update-change/SKILL.md',
       action: 'delete',
       tool: 'openspec',
     });
     expect(changes).toContainEqual({
-      path: process.platform === 'win32' ? '.claude/skills/openspec-archive-change/SKILL.md' : '.claude/skills/openspec-archive-change',
+      path: process.platform === 'win32' ? '.claude/skills/openspec-update-change/SKILL.md' : '.claude/skills/openspec-update-change',
       action: 'delete',
       tool: 'claude',
     });
@@ -471,24 +471,24 @@ describe('openspec update --dry-run', () => {
     // and never the files behind it.
     await writeGlobalConfig({ profile: 'custom', delivery: 'both', workflows: ['propose'] });
     const skills = path.join(testDir, '.claude', 'skills');
-    const real = path.join(testDir, 'elsewhere', 'openspec-archive-change');
+    const real = path.join(testDir, 'elsewhere', 'openspec-update-change');
     await fs.mkdir(real, { recursive: true });
     await fs.writeFile(path.join(real, 'SKILL.md'), 'kept\n');
-    await fs.rm(path.join(skills, 'openspec-archive-change'), { recursive: true, force: true });
+    await fs.rm(path.join(skills, 'openspec-update-change'), { recursive: true, force: true });
     // A junction needs no privilege on Windows, and Node reports it as a link.
-    await fs.symlink(real, path.join(skills, 'openspec-archive-change'), 'junction');
+    await fs.symlink(real, path.join(skills, 'openspec-update-change'), 'junction');
 
     const changes = await expectPlanMatchesRealUpdate();
 
     expect(changes).toContainEqual({
-      path: '.agents/skills/openspec-archive-change/SKILL.md',
+      path: '.agents/skills/openspec-update-change/SKILL.md',
       action: 'delete',
       tool: 'openspec',
     });
     const paths = changes.map((change) => change.path);
-    expect(paths).toContain('.claude/skills/openspec-archive-change');
-    expect(paths).not.toContain('elsewhere/openspec-archive-change/SKILL.md');
-    await expect(fs.lstat(path.join(skills, 'openspec-archive-change'))).rejects.toThrow();
+    expect(paths).toContain('.claude/skills/openspec-update-change');
+    expect(paths).not.toContain('elsewhere/openspec-update-change/SKILL.md');
+    await expect(fs.lstat(path.join(skills, 'openspec-update-change'))).rejects.toThrow();
     expect(await fs.readFile(path.join(real, 'SKILL.md'), 'utf-8')).toBe('kept\n');
   });
 

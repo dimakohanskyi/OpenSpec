@@ -24,8 +24,6 @@ const SKILLS = [
   'openspec-explore',
   'openspec-apply-change',
   'openspec-update-change',
-  'openspec-sync-specs',
-  'openspec-archive-change',
 ];
 
 /**
@@ -236,7 +234,7 @@ describe('OpenSpec 2.0 skills: hardening', () => {
   );
 
   it('stops reporting profile drift once a dropped, edited skill is kept', async () => {
-    await setProfile({ profile: 'custom', workflows: ['propose', 'explore', 'apply', 'archive', 'onboard'] });
+    await setProfile({ profile: 'custom', workflows: ['propose', 'explore', 'apply', 'verify', 'onboard'] });
     await new InitCommand({ tools: 'cursor', force: true }).execute(project);
     await fs.appendFile(p('.agents', 'skills', 'openspec-onboard', 'SKILL.md'), '\nOur notes.\n');
     await setProfile({ profile: 'core' });
@@ -250,12 +248,12 @@ describe('OpenSpec 2.0 skills: hardening', () => {
   });
 
   it('recognizes its own skill whatever skills sat beside it', async () => {
-    await setProfile({ profile: 'custom', workflows: ['onboard', 'explore', 'apply', 'archive'] });
+    await setProfile({ profile: 'custom', workflows: ['onboard', 'explore', 'apply', 'verify'] });
     await new InitCommand({ tools: 'cursor', force: true }).execute(project);
     // The user removes a skill by hand, so onboard's text matches no set
     // installed now.
     await fs.rm(p('.agents', 'skills', 'openspec-explore'), { recursive: true });
-    await setProfile({ profile: 'custom', workflows: ['apply', 'archive'] });
+    await setProfile({ profile: 'custom', workflows: ['apply', 'verify'] });
 
     await new UpdateCommand().execute(project);
 

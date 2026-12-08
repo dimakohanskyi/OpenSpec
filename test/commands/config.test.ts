@@ -104,15 +104,15 @@ describe('config command integration', () => {
     await runConfigCommand([
       'set',
       'workflows',
-      '["new","ff","apply","archive"]',
+      '["new","ff","apply","verify"]',
     ]);
 
     const { getGlobalConfig } = await import('../../src/core/global-config.js');
     const config = getGlobalConfig();
 
-    expect(config.workflows).toEqual(['new', 'ff', 'apply', 'archive']);
+    expect(config.workflows).toEqual(['new', 'ff', 'apply', 'verify']);
     expect(consoleLogSpy).toHaveBeenCalledWith(
-      'Set workflows = new,ff,apply,archive'
+      'Set workflows = new,ff,apply,verify'
     );
   });
 
@@ -335,7 +335,7 @@ describe('config profile command', () => {
     const result = getGlobalConfig();
     expect(result.profile).toBe('core');
     expect(result.delivery).toBe('skills'); // preserved
-    expect(result.workflows).toEqual(['propose', 'explore', 'apply', 'update', 'sync', 'archive']);
+    expect(result.workflows).toEqual(['propose', 'explore', 'apply', 'update']);
   });
 
   it('custom workflow selection should set profile to custom', async () => {
