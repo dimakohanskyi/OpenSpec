@@ -164,17 +164,6 @@ describe('capstone persona journeys (6.1)', () => {
     const writtenArtifacts = fs.readdirSync(changeDir).sort();
     expect(writtenArtifacts).toEqual(['.openspec.yaml', 'design.md', 'proposal.md', 'specs', 'tasks.md']);
 
-    // Archive completes the lifecycle, still without --store.
-    const archived = await runCLI(
-      ['archive', 'add-rate-limits', '--yes', '--skip-specs', '--json'],
-      { cwd: codeRepo, env }
-    );
-    expect(archived.exitCode).toBe(0);
-    expect(fs.existsSync(changeDir)).toBe(false);
-    const archiveDir = path.join(storeRoot, 'openspec', 'changes', 'archive');
-    const archivedNames = fs.readdirSync(archiveDir);
-    expect(archivedNames.some((name) => name.endsWith('add-rate-limits'))).toBe(true);
-
     // The code repo never grew planning state.
     expect(fs.readdirSync(path.join(codeRepo, 'openspec'))).toEqual(['config.yaml']);
   }, JOURNEY_TIMEOUT_MS);

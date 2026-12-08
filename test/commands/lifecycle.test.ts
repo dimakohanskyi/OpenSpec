@@ -21,8 +21,6 @@ const LIFECYCLE = `lifecycle:
       instructions: Check before creating.
     link-issue:
       instructions: Link the new change to its issue.
-    archive-note:
-      instructions: Note the archive.
   triggers:
     - on: change.apply.before
       action: upstream-feedback
@@ -41,9 +39,6 @@ const LIFECYCLE = `lifecycle:
       mode: suggest
     - on: change.create.completed
       action: upstream-feedback
-      mode: auto
-    - on: change.archive.completed
-      action: archive-note
       mode: auto
     - on: custom.security-review.completed
       action: requirements-review
@@ -166,7 +161,6 @@ describe('lifecycle CLI', () => {
         'change.apply.completed',
         'change.create.before',
         'change.create.completed',
-        'change.archive.completed',
         'custom.security-review.completed',
       ]);
     });
@@ -209,7 +203,7 @@ describe('lifecycle CLI', () => {
       expect(result.exitCode).toBe(0);
       expect(json(result).actions).toEqual([]);
 
-      const unconfigured = await run(['lifecycle', 'actions', '--at', 'change.archive.before', '--json']);
+      const unconfigured = await run(['lifecycle', 'actions', '--at', 'custom.release.completed', '--json']);
       expect(unconfigured.exitCode).toBe(0);
       expect(json(unconfigured).actions).toEqual([]);
     });
@@ -248,12 +242,11 @@ describe('lifecycle CLI', () => {
     });
   });
 
-  describe('openspec instructions create|apply|archive', () => {
+  describe('openspec instructions create|apply', () => {
     it('omits lifecycle when nothing is configured', async () => {
       for (const args of [
         ['instructions', 'create', '--json'],
         ['instructions', 'apply', '--change', 'add-login', '--json'],
-        ['instructions', 'archive', '--change', 'add-login', '--json'],
       ]) {
         const result = await run(args);
         expect(result.exitCode, args.join(' ')).toBe(0);
@@ -301,12 +294,6 @@ describe('lifecycle CLI', () => {
       ]);
       expect(apply.lifecycle.completed.map((a: any) => a.id)).toEqual(['upstream-feedback']);
       expect(apply.context).toBe('Project context');
-
-      const archive = json(await run(['instructions', 'archive', '--change', 'add-login', '--json']));
-      expect(archive.lifecycle).not.toHaveProperty('before');
-      expect(archive.lifecycle.completed).toEqual([
-        { id: 'archive-note', mode: 'auto', title: 'archive-note', instructions: 'Note the archive.' },
-      ]);
     });
 
     it('attaches lifecycleError and keeps the rest of the payload when config is invalid', async () => {
@@ -314,7 +301,6 @@ describe('lifecycle CLI', () => {
       for (const args of [
         ['instructions', 'create', '--json'],
         ['instructions', 'apply', '--change', 'add-login', '--json'],
-        ['instructions', 'archive', '--change', 'add-login', '--json'],
       ]) {
         const result = await run(args);
         expect(result.exitCode, args.join(' ')).toBe(0);
@@ -349,7 +335,6 @@ describe('lifecycle CLI', () => {
       for (const args of [
         ['instructions', 'create', '--json'],
         ['instructions', 'apply', '--change', 'add-login', '--json'],
-        ['instructions', 'archive', '--change', 'add-login', '--json'],
       ]) {
         const result = await run(args);
         expect(result.exitCode, args.join(' ')).toBe(0);

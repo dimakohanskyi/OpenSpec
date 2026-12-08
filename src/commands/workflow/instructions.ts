@@ -50,7 +50,6 @@ import {
   validateSchemaExists,
   type TaskItem,
   type ApplyInstructions,
-  type ArchiveInstructions,
   type CreateInstructions,
 } from './shared.js';
 import { parseLocatedTaskLines, type ParsedTask } from '../../utils/task-progress.js';
@@ -76,7 +75,6 @@ export interface ApplyInstructionsOptions {
   json?: boolean;
 }
 
-export type ArchiveInstructionsOptions = ApplyInstructionsOptions;
 
 // -----------------------------------------------------------------------------
 // Artifact Instructions Command
@@ -847,64 +845,6 @@ export function printApplyInstructionsText(instructions: ApplyInstructions): voi
   console.log(instruction);
   console.log();
 
-  printOperationInputsText(instructions);
-  printLifecycleText(instructions);
-}
-
-export function generateArchiveInstructions(
-  changeName: string,
-  projectConfig: ProjectConfig | null
-): ArchiveInstructions {
-  return {
-    changeName,
-    ...loadOperationInputs(projectConfig, 'archive'),
-  };
-}
-
-export async function archiveInstructionsCommand(
-  options: ArchiveInstructionsOptions
-): Promise<void> {
-  const root = await resolveRootForCommand(options, { json: options.json });
-  if (!root) {
-    return;
-  }
-
-  let spinner: Ora | undefined;
-  if (!options.json) {
-    const { default: ora } = await import('ora');
-    spinner = ora('Loading archive inputs...').start();
-  }
-
-  try {
-    const changeName = await validateChangeExists(
-      options.change,
-      root.path,
-      root.changesDir,
-      { newChangeHint: withStoreFlag(root, 'openspec new change <name>') }
-    );
-    const projectConfig = readProjectConfig(root.path);
-    const instructions: ArchiveInstructions = {
-      ...generateArchiveInstructions(changeName, projectConfig),
-      ...loadOperationLifecycle(root, 'archive'),
-    };
-
-    spinner?.stop();
-
-    if (options.json) {
-      console.log(JSON.stringify({ ...instructions, root: toRootOutput(root) }, null, 2));
-      return;
-    }
-
-    printArchiveInstructionsText(instructions);
-  } catch (error) {
-    spinner?.stop();
-    throw error;
-  }
-}
-
-export function printArchiveInstructionsText(instructions: ArchiveInstructions): void {
-  console.log(`## Archive Inputs: ${instructions.changeName}`);
-  console.log();
   printOperationInputsText(instructions);
   printLifecycleText(instructions);
 }

@@ -134,7 +134,6 @@ describe('resolveOpenSpecRoot', () => {
     expect(root.path).toBe(storeRoot);
     expect(root.changesDir).toBe(path.join(storeRoot, 'openspec', 'changes'));
     expect(root.specsDir).toBe(path.join(storeRoot, 'openspec', 'specs'));
-    expect(root.archiveDir).toBe(path.join(storeRoot, 'openspec', 'changes', 'archive'));
     expect(root.defaultSchema).toBe('spec-driven');
   });
 

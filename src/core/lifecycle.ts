@@ -28,8 +28,6 @@ export const LIFECYCLE_HOOKS = [
   'change.create.completed',
   'change.apply.before',
   'change.apply.completed',
-  'change.archive.before',
-  'change.archive.completed',
 ] as const;
 
 export const LIFECYCLE_MODES = ['suggest', 'auto'] as const;
@@ -233,7 +231,7 @@ export function toLifecycleError(
 // Delivery on built-in operation reads (openspec instructions <operation>)
 // -----------------------------------------------------------------------------
 
-export type LifecycleOperation = 'create' | 'apply' | 'archive';
+export type LifecycleOperation = 'create' | 'apply';
 const CHECKPOINTS = ['before', 'completed'] as const;
 
 export interface OperationLifecycle {

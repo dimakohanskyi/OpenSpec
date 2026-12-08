@@ -85,7 +85,7 @@ describe('InitCommand', () => {
       expect(await directoryExists(openspecPath)).toBe(true);
       expect(await directoryExists(path.join(openspecPath, 'specs'))).toBe(true);
       expect(await directoryExists(path.join(openspecPath, 'changes'))).toBe(true);
-      expect(await directoryExists(path.join(openspecPath, 'changes', 'archive'))).toBe(true);
+      expect(await directoryExists(path.join(openspecPath, 'changes', 'archive'))).toBe(false);
     });
 
     it('should create .gitkeep files in empty directories', async () => {
@@ -95,9 +95,8 @@ describe('InitCommand', () => {
 
       const openspecPath = path.join(testDir, 'openspec');
       expect(await fileExists(path.join(openspecPath, 'specs', '.gitkeep'))).toBe(true);
-      // The archive anchor also keeps its parent changes/ directory in Git.
       expect(await fileExists(path.join(openspecPath, 'changes', '.gitkeep'))).toBe(false);
-      expect(await fileExists(path.join(openspecPath, 'changes', 'archive', '.gitkeep'))).toBe(true);
+      expect(await fileExists(path.join(openspecPath, 'changes', 'archive', '.gitkeep'))).toBe(false);
     });
 
     it('should restore missing directories and anchors in extend mode', async () => {
@@ -116,7 +115,7 @@ describe('InitCommand', () => {
 
       expect(await fileExists(path.join(openspecPath, 'specs', '.gitkeep'))).toBe(true);
       expect(await fileExists(path.join(openspecPath, 'changes', '.gitkeep'))).toBe(false);
-      expect(await fileExists(path.join(openspecPath, 'changes', 'archive', '.gitkeep'))).toBe(true);
+      expect(await fileExists(path.join(openspecPath, 'changes', 'archive', '.gitkeep'))).toBe(false);
     });
 
     it('should preserve existing directory anchor contents when re-running init', async () => {
@@ -131,16 +130,12 @@ describe('InitCommand', () => {
 
     it('should not add anchors to populated directories', async () => {
       const specsPath = path.join(testDir, 'openspec', 'specs');
-      const archivePath = path.join(testDir, 'openspec', 'changes', 'archive');
       await fs.mkdir(specsPath, { recursive: true });
-      await fs.mkdir(archivePath, { recursive: true });
       await fs.writeFile(path.join(specsPath, '.custom'), 'keep me');
-      await fs.mkdir(path.join(archivePath, '2026-08-27-example'));
 
       await new InitCommand({ tools: 'none', force: true }).execute(testDir);
 
       expect(await fs.readdir(specsPath)).toEqual(['.custom']);
-      expect(await fs.readdir(archivePath)).toEqual(['2026-08-27-example']);
     });
 
     it.skipIf(process.platform === 'win32').each([false, true])(

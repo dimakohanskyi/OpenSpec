@@ -39,8 +39,6 @@ describe('validate findings reports', () => {
     await fs.mkdir(path.join(root.changesDir, 'd-error'));
     await write('openspec/specs/clean/spec.md', `## Purpose\nThis specification defines a deterministic example for testing validation output contracts.\n\n## Requirements\n${delta().replace('## ADDED Requirements\n', '')}`);
     await write('openspec/specs/error/spec.md', '# Invalid specification\n');
-    await write('openspec/changes/archive/a-clean/tasks.md', '- [x] 1.1 Done\n');
-    await write('openspec/changes/archive/b-error/tasks.md', '- [ ] 1.1 Pending\n');
   }
 
   async function run(options: Options, item?: string) {
@@ -65,7 +63,6 @@ describe('validate findings reports', () => {
       path: directory,
       changesDir: path.join(directory, 'openspec', 'changes'),
       specsDir: path.join(directory, 'openspec', 'specs'),
-      archiveDir: path.join(directory, 'openspec', 'changes', 'archive'),
       defaultSchema: 'spec-driven',
       source: 'nearest',
     };
@@ -92,7 +89,6 @@ describe('validate findings reports', () => {
     ['all', { changes: true, specs: true }],
     ['all', { all: true, changes: true }],
     ['all', { all: true, specs: true }],
-    ['archived', { archived: true }],
   ];
 
   it.each(scopes)('preserves full output and projects the complete %s scope (%j)', async (scope, options) => {
@@ -117,7 +113,7 @@ describe('validate findings reports', () => {
   it('preserves legacy mixed-flag precedence when report is omitted', async () => {
     await seed();
     for (const json of [false, true]) {
-      expect(await run({ archived: true, all: true, json })).toEqual(await run({ archived: true, json }));
+      expect(await run({ changes: true, all: true, json })).toEqual(await run({ all: true, json }));
       expect(await run({ all: true, json }, 'ignored-item')).toEqual(await run({ all: true, json }));
     }
   });
@@ -177,9 +173,6 @@ describe('validate findings reports', () => {
         offset = issueOffset;
       }
     }
-    const archived = await run({ archived: true, report: 'findings' });
-    expect(archived.stdout).toHaveLength(2);
-    expect(archived.stdout.join('\n')).not.toContain('Details:');
   });
 
   it.each(scopes)('keeps empty %s scopes explicit and successful (%j)', async (scope, options) => {
@@ -217,7 +210,6 @@ describe('validate findings reports', () => {
       [{ report }],
       [{ report }, 'named-item'],
       [{ report, all: true }, 'named-item'],
-      ...[{ all: true }, { changes: true }, { specs: true }].map((scope): [Options] => [{ ...scope, archived: true, report }]),
       [{ report: 'unsupported', all: true }],
       [{ report: '', all: true }],
     ];
@@ -238,7 +230,7 @@ describe('validate findings reports', () => {
     expect(validateChange).not.toHaveBeenCalled();
   });
 
-  it.each([{ all: true }, { archived: true }])('preserves selected-store records, root, verdict, and full output (%j)', async (scope) => {
+  it.each([{ all: true }])('preserves selected-store records, root, verdict, and full output (%j)', async (scope) => {
     await seed();
     root.source = 'store';
     root.storeId = 'team';

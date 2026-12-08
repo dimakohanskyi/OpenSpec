@@ -177,8 +177,7 @@ export interface ChangeStatus {
   changeName: string;
   /** Schema name */
   schemaName: string;
-  /** Planning home facts (generated skills derive the archive dir
-   * from planningHome.changesDir - a published agent contract). */
+  /** Planning home facts (a published agent contract). */
   planningHome?: PlanningHomeSummary;
   /** Full path to the change root */
   changeRoot: string;

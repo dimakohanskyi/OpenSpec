@@ -3,7 +3,6 @@ import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { existsSync, promises as fs } from 'fs';
-import type { ArchiveOptions } from '../core/archive.js';
 import type { LifecycleActionsOptions } from '../commands/lifecycle.js';
 import { registerSpecCommand } from './commands/spec.js';
 import { registerConfigCommand } from './commands/config.js';
@@ -472,17 +471,12 @@ program
   .description('List items (changes by default). Use --specs to list specs.')
   .option('--specs', 'List specs instead of changes')
   .option('--changes', 'List changes explicitly (default)')
-  .option('--archived', 'Show only archived changes')
-  .option('--all', 'Show both active and archived changes')
   .option('--sort <order>', 'Sort order: "recent" (default) or "name"', 'recent')
   .option('--json', 'Output as JSON (for programmatic use)')
   .option('--store <id>', STORE_OPTION_DESCRIPTION)
   .addOption(hiddenStorePathOption())
-  .action(async (options?: { specs?: boolean; changes?: boolean; archived?: boolean; all?: boolean; sort?: string; json?: boolean; store?: string; storePath?: string }) => {
+  .action(async (options?: { specs?: boolean; changes?: boolean; sort?: string; json?: boolean; store?: string; storePath?: string }) => {
     try {
-      if (options?.specs && (options.archived || options.all)) {
-        throw new Error('--archived and --all can only be used when listing changes.');
-      }
       const [{ resolveRootForCommand, toRootOutput }, { ListCommand }] = await Promise.all([
         import('../core/root-selection.js'),
         import('../core/list.js'),
@@ -503,8 +497,6 @@ program
       await listCommand.execute(root.path, mode, {
         sort,
         json: options?.json,
-        archived: options?.archived,
-        all: options?.all,
         ...(options?.json ? { root: toRootOutput(root) } : {}),
       });
     } catch (error) {
@@ -611,30 +603,6 @@ changeCmd
     }
   });
 
-program
-  .command('archive [change-name]')
-  .description('Archive a completed change and update main specs')
-  .addHelpText(
-    'after',
-    "\nWhen working with an AI agent, use the archive skill. The CLI's deterministic spec merge is in maintenance mode. Existing CLI workflows remain supported.\nSee https://github.com/Fission-AI/OpenSpec/issues/2033."
-  )
-  .option('-y, --yes', 'Skip confirmation prompts')
-  .option('--skip-specs', 'Skip spec update operations (useful for infrastructure, tooling, or doc-only changes)')
-  .option('--no-validate', 'Skip validation (not recommended, requires confirmation)')
-  .option('--json', 'Output as JSON (non-interactive)')
-  .option('--store <id>', STORE_OPTION_DESCRIPTION)
-  .addOption(hiddenStorePathOption())
-  .action(async (changeName?: string, options?: ArchiveOptions) => {
-    try {
-      const { ArchiveCommand } = await import('../core/archive.js');
-      const archiveCommand = new ArchiveCommand();
-      await archiveCommand.execute(changeName, options);
-    } catch (error) {
-      await failWithError(error);
-      process.exit(1);
-    }
-  });
-
 registerSpecCommand(program);
 registerConfigCommand(program);
 registerSchemaCommand(program);
@@ -650,7 +618,6 @@ program
   .option('--all', 'Validate all changes and specs')
   .option('--changes', 'Validate all changes')
   .option('--specs', 'Validate all specs')
-  .option('--archived', 'Validate that archived changes have all tasks completed (for pre-commit linting)')
   .option('--report <full|findings>', 'Select bulk report content: full|findings; combine with --json for JSON')
   .option('--type <type>', 'Specify item type when ambiguous: change|spec')
   .option('--strict', 'Enable strict validation mode')
@@ -659,7 +626,7 @@ program
   .option('--no-interactive', 'Disable interactive prompts')
   .option('--store <id>', STORE_OPTION_DESCRIPTION)
   .addOption(hiddenStorePathOption())
-  .action(async (itemName?: string, options?: { all?: boolean; changes?: boolean; specs?: boolean; archived?: boolean; report?: string; type?: string; strict?: boolean; json?: boolean; noInteractive?: boolean; concurrency?: string; store?: string; storePath?: string }) => {
+  .action(async (itemName?: string, options?: { all?: boolean; changes?: boolean; specs?: boolean; report?: string; type?: string; strict?: boolean; json?: boolean; noInteractive?: boolean; concurrency?: string; store?: string; storePath?: string }) => {
     try {
       const { ValidateCommand } = await import('../commands/validate.js');
       const validateCommand = new ValidateCommand();
@@ -817,7 +784,7 @@ program
 // Instructions command
 program
   .command('instructions [artifact]')
-  .description('Output enriched instructions for artifacts, create, apply, or archive')
+  .description('Output enriched instructions for artifacts, create, or apply')
   .option('--change <id>', 'Change name')
   .option('--schema <name>', 'Schema override (auto-detected from config.yaml)')
   .option('--json', 'Output as JSON')
@@ -827,7 +794,6 @@ program
     try {
       const {
         applyInstructionsCommand,
-        archiveInstructionsCommand,
         createInstructionsCommand,
         instructionsCommand,
       } = await import('../commands/workflow/instructions.js');
@@ -838,8 +804,6 @@ program
         await createInstructionsCommand(options);
       } else if (artifactId === 'apply') {
         await applyInstructionsCommand(options);
-      } else if (artifactId === 'archive') {
-        await archiveInstructionsCommand(options);
       } else {
         await instructionsCommand(artifactId, options);
       }

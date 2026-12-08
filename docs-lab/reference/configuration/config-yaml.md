@@ -144,7 +144,7 @@ A list. Each trigger attaches one action to one hook.
 | `action` | Required. An action id from `lifecycle.actions`. |
 | `mode` | Required. `suggest` (offer and wait for the user's answer, then follow only if they accept) or `auto` (follow without asking). |
 
-The built-in hooks are `change.create.before`, `change.create.completed`, `change.apply.before`, `change.apply.completed`, `change.archive.before`, and `change.archive.completed`. A custom hook is `custom.` followed by dot-separated kebab-case segments, such as `custom.security-review.completed`.
+The built-in hooks are `change.create.before`, `change.create.completed`, `change.apply.before`, and `change.apply.completed`. A custom hook is `custom.` followed by dot-separated kebab-case segments, such as `custom.security-review.completed`.
 
 Actions at one hook keep the order of their triggers. One action can have triggers on several hooks.
 

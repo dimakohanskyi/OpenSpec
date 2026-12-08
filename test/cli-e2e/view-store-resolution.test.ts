@@ -90,10 +90,6 @@ beforeAll(async () => {
   await fs.mkdir(specDir, { recursive: true });
   await fs.writeFile(path.join(specDir, 'spec.md'), SPEC);
 
-  const archiveDir = path.join(storeRoot, 'openspec', 'changes', 'archive', '2026-08-27-store-history');
-  await fs.mkdir(archiveDir, { recursive: true });
-  await fs.writeFile(path.join(archiveDir, 'tasks.md'), '- [x] Shipped\n');
-
   const schemaDir = path.join(storeRoot, 'openspec', 'schemas', SCHEMA_NAME);
   await fs.mkdir(path.join(schemaDir, 'templates'), { recursive: true });
   await fs.writeFile(path.join(schemaDir, 'schema.yaml'), STORE_SCHEMA);
@@ -182,26 +178,7 @@ describe('openspec view root resolution', () => {
     TIMEOUT_MS
   );
 
-  it.each([{ flags: [] }, { flags: ['--store', STORE_ID] }])(
-    'lists archive entries from the selected store with flags $flags',
-    async ({ flags }) => {
-      const result = await runCLI(['list', '--archived', '--json', ...flags], {
-        cwd: pointerProject,
-        env,
-        timeoutMs: TIMEOUT_MS,
-      });
-
-      expect(result.exitCode, result.stderr).toBe(0);
-      const output = JSON.parse(result.stdout);
-      expect(output.changes).toEqual([
-        expect.objectContaining({ name: '2026-08-27-store-history', archived: true, totalTasks: 1 }),
-      ]);
-      expect(realpathSync.native(output.root.path)).toBe(realpathSync.native(storeRoot));
-    },
-    TIMEOUT_MS
-  );
-
-  it('browses archives when the selected store was registered through a directory alias', async () => {
+  it('views the selected store when it was registered through a directory alias', async () => {
     const aliasRoot = path.join(base, 'store-alias');
     await fs.symlink(storeRoot, aliasRoot, process.platform === 'win32' ? 'junction' : 'dir');
     const aliasEnv = {
@@ -214,22 +191,11 @@ describe('openspec view root resolution', () => {
     });
     expect(registered.exitCode, registered.stderr).toBe(0);
 
-    const listed = await runCLI(['list', '--archived', '--json', '--store', STORE_ID], {
-      cwd: base, env: aliasEnv, timeoutMs: TIMEOUT_MS,
-    });
-    expect(listed.exitCode, listed.stderr).toBe(0);
-    const output = JSON.parse(listed.stdout);
-    expect(realpathSync.native(output.root.path)).toBe(realpathSync.native(storeRoot));
-    expect(output.changes).toEqual([
-      expect.objectContaining({ name: '2026-08-27-store-history', archived: true, totalTasks: 1 }),
-    ]);
-
     const viewed = await runCLI(['view', '--store', STORE_ID], {
       cwd: base, env: aliasEnv, timeoutMs: TIMEOUT_MS,
     });
     expect(viewed.exitCode, viewed.stderr).toBe(0);
     expect(viewed.stdout).toContain('Active Changes: 2 in progress');
-    expect(viewed.stdout).not.toContain('2026-08-27-store-history');
   }, TIMEOUT_MS);
 
   it(

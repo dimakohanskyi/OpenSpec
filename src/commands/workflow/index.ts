@@ -10,7 +10,6 @@ export type { StatusOptions } from './status.js';
 export {
   instructionsCommand,
   applyInstructionsCommand,
-  archiveInstructionsCommand,
 } from './instructions.js';
 export type { InstructionsOptions } from './instructions.js';
 

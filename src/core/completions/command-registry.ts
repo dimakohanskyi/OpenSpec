@@ -100,14 +100,6 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
         description: 'List changes explicitly (default)',
       },
       {
-        name: 'archived',
-        description: 'Show only archived changes',
-      },
-      {
-        name: 'all',
-        description: 'Show both active and archived changes',
-      },
-      {
         name: 'sort',
         description: 'Sort order: "recent" (default) or "name"',
         takesValue: true,
@@ -142,10 +134,6 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
       {
         name: 'specs',
         description: 'Validate all specs',
-      },
-      {
-        name: 'archived',
-        description: 'Validate that archived changes have all tasks completed (for pre-commit linting)',
       },
       {
         name: 'report',
@@ -205,33 +193,6 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
     ],
   },
   {
-    name: 'archive',
-    description: 'Archive a completed change and update main specs',
-    acceptsPositional: true,
-    positionalType: 'change-id',
-    positionals: [{ name: 'change-name', type: 'change-id', optional: true }],
-    flags: [
-      {
-        name: 'yes',
-        short: 'y',
-        description: 'Skip confirmation prompts',
-      },
-      {
-        name: 'skip-specs',
-        description: 'Skip spec update operations',
-      },
-      {
-        name: 'no-validate',
-        description: 'Skip validation (not recommended)',
-      },
-      {
-        name: 'json',
-        description: 'Output as JSON (non-interactive)',
-      },
-      COMMON_FLAGS.store,
-    ],
-  },
-  {
     name: 'status',
     description: 'Display artifact completion status for a change',
     flags: [
@@ -255,7 +216,7 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
   },
   {
     name: 'instructions',
-    description: 'Output enriched instructions for artifacts, create, apply, or archive',
+    description: 'Output enriched instructions for artifacts, create, or apply',
     acceptsPositional: true,
     positionals: [{ name: 'artifact', optional: true }],
     flags: [

@@ -46,16 +46,13 @@ export function serializeConfig(config: Partial<ProjectConfig>): string {
 
   // Operation guidance section with comments
   lines.push('# Per-operation guidance (optional)');
-  lines.push('# Add advisory guidance for how apply and archive work should be conducted.');
+  lines.push('# Add advisory guidance for how the apply step should be conducted.');
   lines.push('# This is separate from artifact rules above.');
   lines.push('# Example:');
   lines.push('#   operations:');
   lines.push('#     apply:');
   lines.push('#       guidance:');
   lines.push('#         - Keep test summaries concise');
-  lines.push('#     archive:');
-  lines.push('#       guidance:');
-  lines.push('#         - Summarize the archive outcome before finishing');
 
   return lines.join('\n') + '\n';
 }

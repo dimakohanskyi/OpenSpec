@@ -72,14 +72,6 @@ export interface ApplyInstructions extends OperationLifecycleFields {
   operationGuidance?: string[];
 }
 
-export interface ArchiveInstructions extends OperationLifecycleFields {
-  changeName: string;
-  /** Current project background from the selected root. */
-  context?: string;
-  /** Current advisory guidance for archive. */
-  operationGuidance?: string[];
-}
-
 export interface CreateInstructions extends OperationLifecycleFields {
   /** Current project background from the selected root. */
   context?: string;

@@ -83,7 +83,7 @@ function generateCopilotAgentFileBody(includeManagedMarker = false): string {
 
   return `---
 name: OpenSpec
-description: "Manages OpenSpec changes, specs, and workflows using the OpenSpec CLI. Use this agent for proposing changes, exploring ideas, validating artifacts, checking status, and archiving completed work."
+description: "Manages OpenSpec changes, specs, and workflows using the OpenSpec CLI. Use this agent for proposing changes, exploring ideas, validating artifacts, and checking status."
 tools:
   - "execute"
   - "read"
@@ -112,7 +112,6 @@ OpenSpec is a structured change management system for codebases. It organizes wo
 | \`openspec instructions [artifact] [--change <name>] [--json]\` | Get next-step instructions for a change |
 | \`openspec templates [--json]\` | List available templates |
 | \`openspec schemas [--json]\` | List available workflow schemas |
-| \`openspec archive <change> --json [--yes]\` | Archive a completed change; use \`--yes\` only after confirming all tasks are complete |
 
 ### Interactive CLI Commands (use when prompted by the user)
 
@@ -152,23 +151,57 @@ When the user wants to propose a new change:
 - Always use \`--json\` flag when you need to parse output programmatically
 - Run \`openspec validate\` after creating or modifying artifacts
 - Check \`openspec status\` before starting work to understand the current state
-- When archiving, ensure all tasks are completed and validated first
 `;
 }
 
+/** The agent file as releases that still had the removed `openspec archive` command wrote it. */
+function generateArchiveEraCopilotAgentFileBody(
+  includeManagedMarker = false,
+  oldCliSentence = false
+): string {
+  let content = generateCopilotAgentFileBody(includeManagedMarker);
+  if (oldCliSentence) {
+    content = replaceRequired(
+      content,
+      'You are a specialized agent for managing OpenSpec workflows. Before using the `openspec` CLI, run `openspec --version`. If it is unavailable, install it with `npm install -g @fission-ai/openspec`.',
+      'You are a specialized agent for managing OpenSpec workflows. You have access to the `openspec` CLI through shell commands, pre-installed in the development environment via `copilot-setup-steps.yml`.',
+      'archive era previous CLI access sentence'
+    );
+  }
+  content = replaceRequired(
+    content,
+    'validating artifacts, and checking status."',
+    'validating artifacts, checking status, and archiving completed work."',
+    'archive era description'
+  );
+  content = replaceRequired(
+    content,
+    '| `openspec schemas [--json]` | List available workflow schemas |\n',
+    '| `openspec schemas [--json]` | List available workflow schemas |\n' +
+      '| `openspec archive <change> --json [--yes]` | Archive a completed change; use `--yes` only after confirming all tasks are complete |\n',
+    'archive era command row'
+  );
+  return replaceRequired(
+    content,
+    '- Check `openspec status` before starting work to understand the current state\n',
+    '- Check `openspec status` before starting work to understand the current state\n' +
+      '- When archiving, ensure all tasks are completed and validated first\n',
+    'archive era practice'
+  );
+}
+
 function generatePreviousCopilotAgentFileBody(includeManagedMarker = false): string {
-  let content = generateCopilotAgentFileBody();
+  let content = replaceRequired(
+    generateArchiveEraCopilotAgentFileBody(),
+    '| `openspec archive <change> --json [--yes]` | Archive a completed change; use `--yes` only after confirming all tasks are complete |',
+    '| `openspec archive <change>` | Archive a completed change |',
+    'previous archive command row'
+  );
   content = replaceRequired(
     content,
     'You are a specialized agent for managing OpenSpec workflows. Before using the `openspec` CLI, run `openspec --version`. If it is unavailable, install it with `npm install -g @fission-ai/openspec`.',
     'You are a specialized agent for managing OpenSpec workflows. You have access to the `openspec` CLI through shell commands, pre-installed in the development environment via `copilot-setup-steps.yml`.',
     'previous CLI access sentence'
-  );
-  content = replaceRequired(
-    content,
-    '| `openspec archive <change> --json [--yes]` | Archive a completed change; use `--yes` only after confirming all tasks are complete |',
-    '| `openspec archive <change>` | Archive a completed change |',
-    'previous archive command row'
   );
 
   if (!includeManagedMarker) {
@@ -295,6 +328,10 @@ function getLegacyCopilotCloudFileContents(relPath: CopilotCloudFile): string[] 
 
   return [
     generateCopilotAgentFileBody(),
+    generateArchiveEraCopilotAgentFileBody(),
+    generateArchiveEraCopilotAgentFileBody(true),
+    generateArchiveEraCopilotAgentFileBody(false, true),
+    generateArchiveEraCopilotAgentFileBody(true, true),
     generatePreviousCopilotAgentFileBody(),
     generatePreviousCopilotAgentFileBody(true),
     generateLegacyCopilotAgentFileBody(),

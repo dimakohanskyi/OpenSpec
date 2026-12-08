@@ -99,7 +99,6 @@ describe('lifecycle config', () => {
       path: tempDir,
       changesDir: path.join(tempDir, 'openspec', 'changes'),
       specsDir: path.join(tempDir, 'openspec', 'specs'),
-      archiveDir: path.join(tempDir, 'openspec', 'changes', 'archive'),
       defaultSchema: 'spec-driven',
       source: 'nearest',
     };
@@ -432,7 +431,7 @@ lifecycle:
           instructions: 'Read the sources.\nReport conflicts.',
         },
       ]);
-      expect(resolveLifecycleActions(read.config, 'change.archive.before')).toEqual([]);
+      expect(resolveLifecycleActions(read.config, 'change.create.before')).toEqual([]);
     });
 
     it('groups operation actions by checkpoint and omits empty checkpoints', () => {
@@ -444,7 +443,6 @@ lifecycle:
       expect(apply.lifecycle?.handling).toContain('`auto`');
       expect(apply.lifecycleError).toBeUndefined();
 
-      expect(loadOperationLifecycle(root(), 'archive', tempDir)).toEqual({});
       expect(loadOperationLifecycle(root(), 'create', tempDir)).toEqual({});
     });
 
@@ -455,11 +453,11 @@ lifecycle:
     note:
       instructions: Note it.
   triggers:
-    - on: change.archive.completed
+    - on: change.apply.completed
       action: note
       mode: suggest
 `);
-      const { lifecycle } = loadOperationLifecycle(root(), 'archive', tempDir);
+      const { lifecycle } = loadOperationLifecycle(root(), 'apply', tempDir);
       expect(lifecycle?.before).toBeUndefined();
       expect(Object.keys(lifecycle ?? {})).toEqual(['completed', 'handling']);
       expect(lifecycle?.handling).toContain('`completed`');

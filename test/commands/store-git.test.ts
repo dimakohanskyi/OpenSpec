@@ -178,7 +178,6 @@ describe('store git lifecycle', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, () => {
       .sort();
     expect(committedFiles).toEqual([
       '.openspec-store/store.yaml',
-      'openspec/changes/archive/.gitkeep',
       'openspec/config.yaml',
       'openspec/specs/keep-me.md',
     ]);
@@ -192,7 +191,6 @@ describe('store git lifecycle', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, () => {
     for (const required of [
       'openspec/config.yaml',
       'openspec/specs/keep-me.md',
-      'openspec/changes/archive/.gitkeep',
       '.openspec-store/store.yaml',
     ]) {
       expect(fs.existsSync(path.join(cloneRoot, required))).toBe(true);
@@ -324,7 +322,6 @@ describe('store git lifecycle', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, () => {
       .sort();
     expect(committedFiles).toEqual([
       '.openspec-store/store.yaml',
-      'openspec/changes/archive/.gitkeep',
       'openspec/specs/.gitkeep',
     ]);
 

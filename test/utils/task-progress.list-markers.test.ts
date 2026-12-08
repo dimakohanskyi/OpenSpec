@@ -10,7 +10,7 @@ import { runCLI } from '../helpers/run-cli.js';
  * A GFM task is a list item, and CommonMark has five list markers: `-`, `*`,
  * `+`, and the ordered `1.` and `1)`. Only `-` and `*` used to count, so an
  * unchecked `1. [ ]` or `+ [ ]` task was invisible to every progress surface,
- * and `openspec archive` reported "✓ Complete" over unfinished work.
+ * and `openspec list` reported "✓ Complete" over unfinished work.
  */
 describe('task checkboxes under every CommonMark list marker', () => {
   it.each([
@@ -145,7 +145,7 @@ describe('ordered and plus tasks through the CLI', () => {
     ['ordered', '1. [ ] 1.2 Not done\n2. [ ] 1.3 Not done\n'],
     ['plus', '+ [ ] 1.2 Not done\n+ [ ] 1.3 Not done\n'],
   ])(
-    'counts unchecked %s tasks in list, and archive warns about them',
+    'counts unchecked %s tasks in list',
     async (_label, unchecked) => {
       const project = await projectWithTasks(`## 1. Work\n- [x] 1.1 Done\n${unchecked}`);
 
@@ -157,11 +157,6 @@ describe('ordered and plus tasks through the CLI', () => {
         totalTasks: 3,
         status: 'in-progress',
       });
-
-      const archived = await project.cli(['archive', 'add-thing', '--yes']);
-      const output = archived.stdout + archived.stderr;
-      expect(output).toMatch(/2 incomplete task\(s\) found/);
-      expect(output).not.toMatch(/Task status: ✓ Complete/);
     },
     120_000
   );

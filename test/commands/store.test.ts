@@ -100,7 +100,6 @@ describe('store command', { timeout: 30_000 }, () => {
     expect(fs.existsSync(path.join(root, 'openspec', 'config.yaml')) || fs.existsSync(path.join(root, 'openspec', 'config.yml'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'openspec', 'specs'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'openspec', 'changes'))).toBe(true);
-    expect(fs.existsSync(path.join(root, 'openspec', 'changes', 'archive'))).toBe(true);
   }
 
   function expectNoGeneratedAgentOrBetaArtifacts(root: string): void {
@@ -156,10 +155,8 @@ describe('store command', { timeout: 30_000 }, () => {
       'openspec/',
       'openspec/specs/',
       'openspec/changes/',
-      'openspec/changes/archive/',
       'openspec/config.yaml',
       'openspec/specs/.gitkeep',
-      'openspec/changes/archive/.gitkeep',
       '.openspec-store/store.yaml',
     ]);
     expect(payload.status).toEqual([]);
@@ -290,10 +287,8 @@ describe('store command', { timeout: 30_000 }, () => {
       'openspec/',
       'openspec/specs/',
       'openspec/changes/',
-      'openspec/changes/archive/',
       'openspec/config.yaml',
       'openspec/specs/.gitkeep',
-      'openspec/changes/archive/.gitkeep',
       '.openspec-store/store.yaml',
     ]);
     expect(fs.existsSync(path.join(storeRoot, '.git'))).toBe(true);
@@ -315,7 +310,6 @@ describe('store command', { timeout: 30_000 }, () => {
     // First-time accept of an existing root anchors its empty directories
     // (specs/ has user content here, so only archive/ gets an anchor).
     expect(payload.created_files).toEqual([
-      'openspec/changes/archive/.gitkeep',
       '.openspec-store/store.yaml',
     ]);
     expect(fs.existsSync(path.join(storeRoot, 'openspec', 'config.yaml'))).toBe(false);
