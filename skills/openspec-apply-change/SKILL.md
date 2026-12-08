@@ -35,6 +35,10 @@ In both branches, never create the root as a side effect: do not run `openspec i
 
 **Input**: Optionally specify a change name (e.g., `openspec-apply-change add-auth`). If omitted, check if it can be inferred from conversation context. If vague or ambiguous you MUST prompt for available changes.
 
+**Sandbox (check first, before any other step)**
+
+Run `echo "$SANDBOX_NAME"`. If it prints nothing, you are on the host: stop now. Do not edit files, run tests, start containers, create branches or worktrees, commit, or push. Tell the user to run `sandbox/apply.sh <repo-dir> <change-name>` from the hyperflow folder, then run this skill again inside that sandbox. The Copilot CLI command sandbox (`/sandbox`) is not this sandbox. If the user disables it, the check still applies.
+
 **Steps**
 
 1. **Select the change**
@@ -60,6 +64,8 @@ In both branches, never create the root as a side effect: do not run `openspec i
    ```bash
    openspec instructions apply --change "<name>" --json
    ```
+
+   Read the full output. Never pipe it through `head`, `tail`, or a byte limit: the `instruction` field comes after the task list, and it holds the required steps (base branch, Jira, branch, commit, PR).
 
    This returns:
    - `contextFiles`: artifact ID -> array of concrete file paths (varies by schema - could be proposal/specs/design/tasks or spec/tests/implementation/docs)
