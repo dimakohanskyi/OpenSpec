@@ -69,48 +69,6 @@ describe('top-level validate command', () => {
     expect(result.stderr).toContain('Nothing to validate. Try one of:');
   });
 
-  it('shows marker-specific next steps on a skip_specs conflict, not delta-authoring guidance', async () => {
-    const chDir = path.join(changesDir, 'marked-conflict');
-    const strayDir = path.join(chDir, 'specs', 'notes');
-    await fs.mkdir(strayDir, { recursive: true });
-    await fs.writeFile(path.join(strayDir, 'spec.md'), '# headerless notes\n', 'utf-8');
-    await fs.writeFile(
-      path.join(chDir, '.openspec.yaml'),
-      'schema: spec-driven\nskip_specs: true\n',
-      'utf-8'
-    );
-
-    const result = await runCLI(['validate', 'marked-conflict', '--type', 'change'], { cwd: testDir });
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('delete the files under specs/');
-    expect(result.stderr).not.toContain('Ensure change has deltas in specs/');
-  });
-
-  it('leads with the metadata fix when the marker is unhonorable and no spec files exist', async () => {
-    const chDir = path.join(changesDir, 'marked-invalid');
-    await fs.mkdir(chDir, { recursive: true });
-    // skip_specs without the required schema field, and nothing under specs/:
-    // "delete the files" would describe files that don't exist.
-    await fs.writeFile(path.join(chDir, '.openspec.yaml'), 'skip_specs: true\n', 'utf-8');
-
-    const result = await runCLI(['validate', 'marked-invalid', '--type', 'change'], { cwd: testDir });
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('Fix .openspec.yaml so the skip_specs marker can be honored');
-    expect(result.stderr).not.toContain('delete the files under specs/');
-  });
-
-  it('keeps delta-authoring next steps for a plain zero-delta change', async () => {
-    // The generic no-deltas guidance itself mentions skip_specs; that string
-    // must not flip the footer into marker mode.
-    const chDir = path.join(changesDir, 'plain-empty');
-    await fs.mkdir(chDir, { recursive: true });
-
-    const result = await runCLI(['validate', 'plain-empty', '--type', 'change'], { cwd: testDir });
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('Ensure change has deltas in specs/');
-    expect(result.stderr).not.toContain('delete the files under specs/');
-  });
-
   it('validates all with --all and outputs JSON summary', async () => {
     const result = await runCLI(['validate', '--all', '--json'], { cwd: testDir });
     expect(result.exitCode).toBe(0);
@@ -122,19 +80,11 @@ describe('top-level validate command', () => {
     expect(json.version).toBe('1.0');
   });
 
-  it('validates only specs with --specs and respects --concurrency', async () => {
-    const result = await runCLI(['validate', '--specs', '--json', '--concurrency', '1'], { cwd: testDir });
+  it('respects --concurrency for changes', async () => {
+    const result = await runCLI(['validate', '--changes', '--json', '--concurrency', '1'], { cwd: testDir });
     expect(result.exitCode).toBe(0);
-    const output = result.stdout.trim();
-    expect(output).not.toBe('');
-    const json = JSON.parse(output);
-    expect(json.items.every((i: any) => i.type === 'spec')).toBe(true);
-  });
-
-  it('errors on ambiguous item names and suggests type override', async () => {
-    const result = await runCLI(['validate', 'dup'], { cwd: testDir });
-    expect(result.exitCode).toBe(1);
-    expect(result.stderr).toContain('Ambiguous item');
+    const json = JSON.parse(result.stdout.trim());
+    expect(json.items.every((i: any) => i.type === 'change')).toBe(true);
   });
 
   it('accepts change proposals saved with CRLF line endings', async () => {
@@ -198,17 +148,6 @@ describe('top-level validate command', () => {
     expect(result.exitCode).toBe(0);
   });
 
-  it('a resolved-but-invalid proposal-less change exits non-zero, not "Unknown item" (#1182)', async () => {
-    // Resolves by directory existence, then fails validation (no deltas).
-    const changeDir = path.join(changesDir, 'scaffolded-empty');
-    await fs.mkdir(changeDir, { recursive: true });
-    await fs.writeFile(path.join(changeDir, '.openspec.yaml'), 'schema: spec-driven\n', 'utf-8');
-
-    const result = await runCLI(['validate', 'scaffolded-empty'], { cwd: testDir });
-    expect(result.stderr).not.toContain('Unknown item');
-    expect(result.exitCode).toBe(1);
-  });
-
   it('includes a sole proposal-less change in --all (not "No items found") (#1182)', async () => {
     const isoRoot = path.join(projectRoot, 'test-validate-iso-tmp');
     const isoChanges = path.join(isoRoot, 'openspec', 'changes');
@@ -230,7 +169,7 @@ describe('top-level validate command', () => {
     // This test ensures Commander.js --no-interactive flag is correctly parsed
     // and passed to the validate command. The flag sets options.interactive = false
     // (not options.noInteractive = true) due to Commander.js convention.
-    const result = await runCLI(['validate', '--specs', '--no-interactive'], {
+    const result = await runCLI(['validate', '--changes', '--no-interactive'], {
       cwd: testDir,
       // Don't set OPEN_SPEC_INTERACTIVE to ensure we're testing the flag itself
       env: { ...process.env, OPEN_SPEC_INTERACTIVE: undefined },

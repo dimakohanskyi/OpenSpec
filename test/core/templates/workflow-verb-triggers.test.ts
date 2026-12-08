@@ -140,7 +140,7 @@ describe('workflow verb triggers', () => {
     for (const known of ['init', 'update', 'new', 'validate', 'list']) {
       expect(names, `CLI command "${known}" is missing`).toContain(known);
     }
-    for (const delegated of ['spec', 'config', 'schema', 'store', 'doctor', 'context', 'workset']) {
+    for (const delegated of ['config', 'schema', 'store', 'doctor', 'context', 'workset']) {
       expect(names, `delegated CLI command "${delegated}" is missing`).toContain(delegated);
     }
   });

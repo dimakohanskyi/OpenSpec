@@ -43,7 +43,7 @@ describe('validate with an unparseable config.yaml', () => {
     await fs.rm(testDir, { recursive: true, force: true });
   });
 
-  it.each([[['--all']], [['--specs']], [['alpha']]])('fails `validate %s` with the parse error', async (args) => {
+  it.each([[['--all']], [['alpha']]])('fails `validate %s` with the parse error', async (args) => {
     const result = await runCLI(['validate', ...args], { cwd: testDir });
 
     expect(result.exitCode).toBe(1);
@@ -63,10 +63,9 @@ describe('validate with an unparseable config.yaml', () => {
   });
 
   it('leaves other commands warning and carrying on', async () => {
-    const result = await runCLI(['list', '--specs'], { cwd: testDir });
+    const result = await runCLI(['list'], { cwd: testDir });
 
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toContain('alpha');
   });
 
   it('reports the parse error in the JSON status envelope', async () => {

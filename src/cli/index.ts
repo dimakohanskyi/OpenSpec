@@ -4,7 +4,6 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { existsSync, promises as fs } from 'fs';
 import type { LifecycleActionsOptions } from '../commands/lifecycle.js';
-import { registerSpecCommand } from './commands/spec.js';
 import { registerConfigCommand } from './commands/config.js';
 import { registerSchemaCommand } from './commands/schema.js';
 import { registerStoreCommand } from './commands/store.js';
@@ -468,14 +467,13 @@ program
 
 program
   .command('list')
-  .description('List items (changes by default). Use --specs to list specs.')
-  .option('--specs', 'List specs instead of changes')
+  .description('List changes')
   .option('--changes', 'List changes explicitly (default)')
   .option('--sort <order>', 'Sort order: "recent" (default) or "name"', 'recent')
   .option('--json', 'Output as JSON (for programmatic use)')
   .option('--store <id>', STORE_OPTION_DESCRIPTION)
   .addOption(hiddenStorePathOption())
-  .action(async (options?: { specs?: boolean; changes?: boolean; sort?: string; json?: boolean; store?: string; storePath?: string }) => {
+  .action(async (options?: { changes?: boolean; sort?: string; json?: boolean; store?: string; storePath?: string }) => {
     try {
       const [{ resolveRootForCommand, toRootOutput }, { ListCommand }] = await Promise.all([
         import('../core/root-selection.js'),
@@ -483,7 +481,7 @@ program
       ]);
       const root = await resolveRootForCommand(options ?? {}, {
         json: options?.json,
-        failurePayload: options?.specs ? { specs: [], root: null } : { changes: [], root: null },
+        failurePayload: { changes: [], root: null },
         // Preserve the cwd fallback for pre-config.yaml projects. The resolver
         // still lets a registered/default store take precedence over it.
         allowImplicitRoot: existsSync(path.join(process.cwd(), 'openspec', 'project.md')),
@@ -492,9 +490,8 @@ program
         return;
       }
       const listCommand = new ListCommand();
-      const mode: 'changes' | 'specs' = options?.specs ? 'specs' : 'changes';
       const sort = options?.sort === 'name' ? 'name' : 'recent';
-      await listCommand.execute(root.path, mode, {
+      await listCommand.execute(root.path, {
         sort,
         json: options?.json,
         ...(options?.json ? { root: toRootOutput(root) } : {}),
@@ -502,7 +499,7 @@ program
     } catch (error) {
       await failWithError(error, {
         enabled: options?.json,
-        payload: options?.specs ? { specs: [], root: null } : { changes: [], root: null },
+        payload: { changes: [], root: null },
         fallbackCode: 'list_error',
       });
       process.exit(1);
@@ -511,7 +508,7 @@ program
 
 program
   .command('view')
-  .description('Display an interactive dashboard of specs and changes')
+  .description('Display an interactive dashboard of changes')
   .option('--store <id>', STORE_OPTION_DESCRIPTION)
   .addOption(hiddenStorePathOption())
   .action(async (options?: { store?: string; storePath?: string }) => {
@@ -549,11 +546,8 @@ changeCmd
   .command('show [change-name]')
   .description('Show a change proposal in JSON or markdown format')
   .option('--json', 'Output as JSON')
-  .option('--deltas-only', 'Show only deltas (JSON only)')
-  .option('--requirements-only', 'Alias for --deltas-only (deprecated)')
-  .option('--diff', 'Show per-requirement diffs for delta specs')
   .option('--no-interactive', 'Disable interactive prompts')
-  .action(async (changeName?: string, options?: { json?: boolean; requirementsOnly?: boolean; deltasOnly?: boolean; diff?: boolean; noInteractive?: boolean }) => {
+  .action(async (changeName?: string, options?: { json?: boolean; noInteractive?: boolean }) => {
     try {
       const { ChangeCommand } = await import('../commands/change.js');
       const changeCommand = new ChangeCommand();
@@ -603,7 +597,6 @@ changeCmd
     }
   });
 
-registerSpecCommand(program);
 registerConfigCommand(program);
 registerSchemaCommand(program);
 registerStoreCommand(program);
@@ -614,19 +607,17 @@ registerWorksetCommand(program);
 // Top-level validate command
 program
   .command('validate [item-name]')
-  .description('Validate changes and specs')
-  .option('--all', 'Validate all changes and specs')
+  .description('Validate changes')
+  .option('--all', 'Validate all changes and the project config')
   .option('--changes', 'Validate all changes')
-  .option('--specs', 'Validate all specs')
   .option('--report <full|findings>', 'Select bulk report content: full|findings; combine with --json for JSON')
-  .option('--type <type>', 'Specify item type when ambiguous: change|spec')
   .option('--strict', 'Enable strict validation mode')
   .option('--json', 'Output validation results as JSON')
   .option('--concurrency <n>', 'Max concurrent validations (defaults to env OPENSPEC_CONCURRENCY or 6)')
   .option('--no-interactive', 'Disable interactive prompts')
   .option('--store <id>', STORE_OPTION_DESCRIPTION)
   .addOption(hiddenStorePathOption())
-  .action(async (itemName?: string, options?: { all?: boolean; changes?: boolean; specs?: boolean; report?: string; type?: string; strict?: boolean; json?: boolean; noInteractive?: boolean; concurrency?: string; store?: string; storePath?: string }) => {
+  .action(async (itemName?: string, options?: { all?: boolean; changes?: boolean; report?: string; strict?: boolean; json?: boolean; noInteractive?: boolean; concurrency?: string; store?: string; storePath?: string }) => {
     try {
       const { ValidateCommand } = await import('../commands/validate.js');
       const validateCommand = new ValidateCommand();
@@ -644,14 +635,6 @@ program
   .option('--json', 'Output as JSON')
   .option('--type <type>', 'Specify item type when ambiguous: change|spec')
   .option('--no-interactive', 'Disable interactive prompts')
-  // change-only flags
-  .option('--deltas-only', 'Show only deltas (JSON only, change)')
-  .option('--requirements-only', 'Alias for --deltas-only (deprecated, change)')
-  .option('--diff', 'Show per-requirement diffs for delta specs (change)')
-  // spec-only flags
-  .option('--requirements', 'JSON only: Show only requirements (exclude scenarios)')
-  .option('--no-scenarios', 'JSON only: Exclude scenario content')
-  .option('-r, --requirement <id>', 'JSON only: Show specific requirement by ID (1-based)')
   .option('--store <id>', STORE_OPTION_DESCRIPTION)
   // Explicit registration required: allowUnknownOption would otherwise
   // silently swallow --store-path instead of rejecting it deliberately.

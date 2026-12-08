@@ -422,14 +422,6 @@ describe('lifecycle CLI', () => {
       expect(lifecycleItem.issues[0].message).toContain("sets 'policy'");
       expect(json(all).summary.byType.config).toEqual({ items: 1, passed: 0, failed: 1 });
 
-      const specs = await run(['validate', '--specs', '--json']);
-      expect(specs.exitCode).toBe(0);
-      expect(specs.stdout).not.toContain('lifecycle');
-
-      const single = await run(['validate', 'auth', '--type', 'spec', '--json']);
-      expect(single.exitCode).toBe(0);
-      expect(single.stdout).not.toContain('lifecycle');
-
       const changes = await run(['validate', '--changes', '--json']);
       expect(changes.stdout).not.toContain('"config"');
     });
@@ -438,7 +430,7 @@ describe('lifecycle CLI', () => {
       ['an unresolved alias', UNRESOLVED_ALIAS, 'Unresolved alias'],
       ['an alias bomb', ALIAS_BOMB, 'Excessive alias count'],
       ['duplicate top-level blocks', DUPLICATE_BLOCKS, "Duplicate top-level 'lifecycle' key"],
-    ])('fails --all but not --specs for %s', async (_label, config, issue) => {
+    ])('fails --all for %s', async (_label, config, issue) => {
       writeConfig(projectDir, config);
 
       const all = await run(['validate', '--all', '--json']);
@@ -446,9 +438,6 @@ describe('lifecycle CLI', () => {
       const lifecycleItem = json(all).items.find((item: any) => item.type === 'config');
       expect(lifecycleItem).toMatchObject({ id: 'lifecycle', valid: false });
       expect(lifecycleItem.issues[0].message).toContain(issue);
-
-      const specs = await run(['validate', '--specs', '--json']);
-      expect(specs.exitCode, specs.stdout).toBe(0);
     });
 
     it('reports valid lifecycle config as a passing item', async () => {

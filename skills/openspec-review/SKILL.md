@@ -1,6 +1,6 @@
 ---
 name: openspec-review
-description: Review one PR as an independent agent. Collect the intent from Jira, proposal, and specs, prove the change works, and post findings that need a human on the PR. Use when the user says "openspec review", "opsx review", or asks to review a PR or a Jira ticket.
+description: Review one PR as an independent agent. Collect the intent from the PR description, Jira, and the proposal or brief scenarios, prove the change works, and post findings that need a human on the PR. Use when the user says "openspec review", "opsx review", or asks to review a PR or a Jira ticket.
 allowed-tools: Bash(openspec:*)
 license: MIT
 compatibility: Requires git and gh. Jira needs a Jira MCP.
@@ -25,7 +25,7 @@ Review one pull request as an independent reviewer. Prove that the change works.
 **Independence**
 
 You did not write this change. Keep it that way:
-- Read the intent: the PR description, the Jira ticket, OpenSpec proposal.md, and the spec deltas.
+- Read the intent: the PR description, the Jira ticket, and the scenarios in the OpenSpec proposal.md (`## Scenarios`) or brief.md.
 - Do not read design.md, the notes in tasks.md, commit message bodies, or any session log of the implementer. They contain the implementer's reasoning.
 - Do not trust the implementer's tests as proof. Use them only as a starting point.
 
@@ -52,12 +52,12 @@ Run `echo "$SANDBOX_NAME"` first. If it is empty, you are on the host: stop. Do 
 
    - The PR description and the full diff: `gh pr diff <n>`.
    - The Jira ticket and its acceptance criteria, if the PR or the branch name has a Jira key and Jira is not `off` in the config context.
-   - The OpenSpec change of the PR: `openspec/changes/<name>/proposal.md` or `brief.md`, and `specs/**/spec.md`. Look in the PR files first, then in the base branch. Read the main specs that the deltas change.
+   - The OpenSpec change of the PR: `openspec/changes/<name>/proposal.md` or `brief.md`. Look in the PR files first, then in the base branch.
    - AGENTS.md, CLAUDE.md, and openspec/config.yaml `context` and `rules:`.
    - `git log --oneline -10 -- <file>` on the base branch for each changed file.
    - Earlier review comments on the PR: `gh pr view <n> --json comments,reviews` and `gh api repos/{owner}/{repo}/pulls/<n>/comments`.
 
-   Make a list of CHECKS. One check for each spec scenario and each acceptance criterion. If there is no spec and no ticket, take the checks from the PR description and write "intent from PR description only" in the report.
+   Make a list of CHECKS. One check for each scenario in the proposal or brief and each acceptance criterion. If there is no scenario and no ticket, take the checks from the PR description and write "intent from PR description only" in the report.
 
 4. **Check out the PR**
 
@@ -95,7 +95,7 @@ Run `echo "$SANDBOX_NAME"` first. If it is empty, you are on the host: stop. Do 
 
    Look for:
    - Bugs: wrong logic, missing error handling at boundaries, edge cases, race conditions.
-   - Spec drift: behavior that the spec does not ask for, or a scenario with no code.
+   - Scenario drift: behavior that no scenario asks for, or a scenario with no code.
    - Rules: violations of AGENTS.md, CLAUDE.md, and openspec/config.yaml `rules:`.
    - Security: secrets, injection, unsafe input, changed permissions.
    - History: a change that undoes an earlier fix in `git log`.
@@ -144,7 +144,7 @@ Run `echo "$SANDBOX_NAME"` first. If it is empty, you are on the host: stop. Do 
     WARNINGS: <model warnings, or "None.">
 
     INTENT
-    - <source: Jira key, proposal, spec, or PR description> — <one line>
+    - <source: Jira key, proposal scenario, brief, or PR description> — <one line>
 
     PROOF
     | Check | Command | Result | Evidence |

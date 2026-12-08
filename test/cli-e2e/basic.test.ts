@@ -65,9 +65,6 @@ describe('openspec CLI e2e basics', () => {
     const changes = await runCLI(['list', '--json'], { cwd: cloneDir, env });
     expectJsonOnlyOutput(changes);
     expect(JSON.parse(changes.stdout).changes).toEqual([]);
-    const specs = await runCLI(['list', '--specs'], { cwd: cloneDir, env });
-    expect(specs.exitCode).toBe(0);
-    expect(specs.stdout).toContain('No specs found.');
     // Seven subprocesses (3 CLI, 4 git): ~2.6s on the Windows runner, past 10s under load.
   }, 60_000);
 
@@ -207,7 +204,7 @@ describe('openspec CLI e2e basics', () => {
   describe('legacy change list compatibility', () => {
     it.each([
       { args: [], output: 'c1\n' },
-      { args: ['--long'], output: 'c1: Test Change [deltas 1]\n' },
+      { args: ['--long'], output: 'c1: Test Change\n' },
     ])('preserves text output with $args and warns on stderr', async ({ args, output }) => {
       const projectDir = await prepareFixture('tmp-init');
       const result = await runCLI(['change', 'list', ...args], { cwd: projectDir });
@@ -223,7 +220,7 @@ describe('openspec CLI e2e basics', () => {
 
       expect(result.exitCode).toBe(0);
       expect(JSON.parse(result.stdout)).toEqual([
-        { id: 'c1', title: 'Test Change', deltaCount: 1, taskStatus: { total: 0, completed: 0 } },
+        { id: 'c1', title: 'Test Change', taskStatus: { total: 0, completed: 0 } },
       ]);
       expect(result.stderr).toContain('Warning: "openspec change list" is deprecated. Use "openspec list".');
     });

@@ -1,10 +1,8 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 import { getTaskProgressForChange, formatTaskStatus } from '../utils/task-progress.js';
-import { readFileSync, type Dirent } from 'fs';
-import { MarkdownParser } from './parsers/markdown-parser.js';
+import { type Dirent } from 'fs';
 import type { RootOutput } from './root-selection.js';
-import { discoverSpecFiles } from '../utils/spec-discovery.js';
 import {
   describeNestedChange,
   findNestedChanges,
@@ -118,157 +116,103 @@ function formatRelativeTime(date: Date): string {
 }
 
 export class ListCommand {
-  async execute(targetPath: string = '.', mode: 'changes' | 'specs' = 'changes', options: ListOptions = {}): Promise<void> {
+  async execute(targetPath: string = '.', options: ListOptions = {}): Promise<void> {
     const { sort = 'recent', json = false, root } = options;
 
-    if (mode === 'changes') {
-      const changesDir = path.join(targetPath, 'openspec', 'changes');
+    const changesDir = path.join(targetPath, 'openspec', 'changes');
 
-      const entries = await readChangeDirectoryEntries(changesDir);
-      const changeDirs = entries
-        .filter(entry => entry.isDirectory() && entry.name !== 'archive')
-        .map(entry => ({ name: entry.name, parent: changesDir }));
+    const entries = await readChangeDirectoryEntries(changesDir);
+    const changeDirs = entries
+      .filter(entry => entry.isDirectory() && entry.name !== 'archive')
+      .map(entry => ({ name: entry.name, parent: changesDir }));
 
-      if (changeDirs.length === 0) {
-        if (json) {
-          console.log(JSON.stringify({ changes: [], ...(root ? { root } : {}) }, null, 2));
-        } else {
-          console.log('No active changes found.');
-        }
-        return;
-      }
-
-      // Collect information about each change
-      const changes: ChangeInfo[] = [];
-
-      // A directory that only wraps nested change directories is still listed -
-      // hiding it would hide a real change whenever the probe is wrong - but it
-      // is listed as what it is, so the nesting stops failing silently (#1846).
-      const nestedFindings = await findNestedChanges(
-        changesDir,
-        changeDirs.map((changeDir) => changeDir.name)
-      );
-      const nestedByName = new Map<string, NestedChangeFinding>(
-        nestedFindings.map((finding) => [finding.name, finding])
-      );
-
-      for (const changeDir of changeDirs) {
-        const progress = await getTaskProgressForChange(changeDir.parent, changeDir.name, targetPath);
-        const changePath = path.join(changeDir.parent, changeDir.name);
-        const lastModified = await getLastModified(changePath);
-        changes.push({
-          name: changeDir.name,
-          completedTasks: progress.completed,
-          totalTasks: progress.total,
-          lastModified,
-          ...(nestedByName.has(changeDir.name)
-            ? { nested: nestedByName.get(changeDir.name)!.nested }
-            : {})
-        });
-      }
-
-      // Sort by preference (default: recent first)
-      if (sort === 'recent') {
-        changes.sort((a, b) => b.lastModified.getTime() - a.lastModified.getTime());
-      } else {
-        changes.sort((a, b) => a.name.localeCompare(b.name));
-      }
-
-      // JSON output for programmatic use
+    if (changeDirs.length === 0) {
       if (json) {
-        const jsonOutput = changes.map(c => ({
-          name: c.name,
-          completedTasks: c.completedTasks,
-          totalTasks: c.totalTasks,
-          lastModified: c.lastModified.toISOString(),
-          status: c.totalTasks === 0 ? 'no-tasks' : c.completedTasks === c.totalTasks ? 'complete' : 'in-progress',
-          ...(c.nested ? { nested: c.nested } : {})
-        }));
-        // Additive: the entries keep their shape so existing consumers are
-        // unaffected, and the nesting is reported alongside them.
-        const warnings = nestedFindings.map((finding) => ({
-          code: 'nested_change_directory',
-          name: finding.name,
-          nested: finding.nested,
-          message: describeNestedChange(finding)
-        }));
-        console.log(JSON.stringify({
-          changes: jsonOutput,
-          ...(warnings.length > 0 ? { warnings } : {}),
-          ...(root ? { root } : {})
-        }, null, 2));
-        return;
-      }
-
-      // Display results
-      console.log('Changes:');
-      const padding = '  ';
-      const nameWidth = Math.max(...changes.map(c => c.name.length));
-      for (const change of changes) {
-        const paddedName = change.name.padEnd(nameWidth);
-        const status = change.nested
-          ? 'not a change'
-          : formatTaskStatus({ total: change.totalTasks, completed: change.completedTasks });
-        const timeAgo = formatRelativeTime(change.lastModified);
-        console.log(`${padding}${paddedName}     ${status.padEnd(12)}  ${timeAgo}`);
-      }
-      for (const finding of nestedFindings) {
-        console.log('');
-        console.log(`Warning: ${describeNestedChange(finding)}`);
+        console.log(JSON.stringify({ changes: [], ...(root ? { root } : {}) }, null, 2));
+      } else {
+        console.log('No active changes found.');
       }
       return;
     }
 
-    // specs mode
-    const specsDir = path.join(targetPath, 'openspec', 'specs');
-    try {
-      await fs.access(specsDir);
-    } catch {
-      if (json) {
-        console.log(JSON.stringify({ specs: [], ...(root ? { root } : {}) }, null, 2));
-      } else {
-        console.log('No specs found.');
-      }
-      return;
+    // Collect information about each change
+    const changes: ChangeInfo[] = [];
+
+    // A directory that only wraps nested change directories is still listed -
+    // hiding it would hide a real change whenever the probe is wrong - but it
+    // is listed as what it is, so the nesting stops failing silently (#1846).
+    const nestedFindings = await findNestedChanges(
+      changesDir,
+      changeDirs.map((changeDir) => changeDir.name)
+    );
+    const nestedByName = new Map<string, NestedChangeFinding>(
+      nestedFindings.map((finding) => [finding.name, finding])
+    );
+
+    for (const changeDir of changeDirs) {
+      const progress = await getTaskProgressForChange(changeDir.parent, changeDir.name, targetPath);
+      const changePath = path.join(changeDir.parent, changeDir.name);
+      const lastModified = await getLastModified(changePath);
+      changes.push({
+        name: changeDir.name,
+        completedTasks: progress.completed,
+        totalTasks: progress.total,
+        lastModified,
+        ...(nestedByName.has(changeDir.name)
+          ? { nested: nestedByName.get(changeDir.name)!.nested }
+          : {})
+      });
     }
 
-    const discovered = await discoverSpecFiles(specsDir);
-    if (discovered.length === 0) {
-      if (json) {
-        console.log(JSON.stringify({ specs: [], ...(root ? { root } : {}) }, null, 2));
-      } else {
-        console.log('No specs found.');
-      }
-      return;
+    // Sort by preference (default: recent first)
+    if (sort === 'recent') {
+      changes.sort((a, b) => b.lastModified.getTime() - a.lastModified.getTime());
+    } else {
+      changes.sort((a, b) => a.name.localeCompare(b.name));
     }
 
-    type SpecInfo = { id: string; requirementCount: number };
-    const specs: SpecInfo[] = [];
-    for (const { id, specFile } of discovered) {
-      try {
-        const content = readFileSync(specFile, 'utf-8');
-        const parser = new MarkdownParser(content);
-        const spec = parser.parseSpec(id);
-        specs.push({ id, requirementCount: spec.requirements.length });
-      } catch {
-        // If spec cannot be read or parsed, include with 0 count
-        specs.push({ id, requirementCount: 0 });
-      }
-    }
-
-    specs.sort((a, b) => a.id.localeCompare(b.id));
-
+    // JSON output for programmatic use
     if (json) {
-      console.log(JSON.stringify({ specs, ...(root ? { root } : {}) }, null, 2));
+      const jsonOutput = changes.map(c => ({
+        name: c.name,
+        completedTasks: c.completedTasks,
+        totalTasks: c.totalTasks,
+        lastModified: c.lastModified.toISOString(),
+        status: c.totalTasks === 0 ? 'no-tasks' : c.completedTasks === c.totalTasks ? 'complete' : 'in-progress',
+        ...(c.nested ? { nested: c.nested } : {})
+      }));
+      // Additive: the entries keep their shape so existing consumers are
+      // unaffected, and the nesting is reported alongside them.
+      const warnings = nestedFindings.map((finding) => ({
+        code: 'nested_change_directory',
+        name: finding.name,
+        nested: finding.nested,
+        message: describeNestedChange(finding)
+      }));
+      console.log(JSON.stringify({
+        changes: jsonOutput,
+        ...(warnings.length > 0 ? { warnings } : {}),
+        ...(root ? { root } : {})
+      }, null, 2));
       return;
     }
 
-    console.log('Specs:');
+    // Display results
+    console.log('Changes:');
     const padding = '  ';
-    const nameWidth = Math.max(...specs.map(s => s.id.length));
-    for (const spec of specs) {
-      const padded = spec.id.padEnd(nameWidth);
-      console.log(`${padding}${padded}     requirements ${spec.requirementCount}`);
+    const nameWidth = Math.max(...changes.map(c => c.name.length));
+    for (const change of changes) {
+      const paddedName = change.name.padEnd(nameWidth);
+      const status = change.nested
+        ? 'not a change'
+        : formatTaskStatus({ total: change.totalTasks, completed: change.completedTasks });
+      const timeAgo = formatRelativeTime(change.lastModified);
+      console.log(`${padding}${paddedName}     ${status.padEnd(12)}  ${timeAgo}`);
     }
+    for (const finding of nestedFindings) {
+      console.log('');
+      console.log(`Warning: ${describeNestedChange(finding)}`);
+    }
+    return;
   }
 }

@@ -111,12 +111,6 @@ beforeAll(async () => {
       path.join(changeDir, 'execution', 'tasks.md'),
       '- [x] Audit billing\n- [ ] Implement billing change\n'
     );
-    if (changeName === 'billing-refactor') {
-      await fs.writeFile(
-        path.join(changeDir, '.openspec.yaml'),
-        `schema: ${SCHEMA_NAME}\nskip_specs: true\n`
-      );
-    }
     // billing-update deliberately inherits the store's schema from config.yaml.
   }
 
@@ -144,7 +138,6 @@ describe('openspec view root resolution', () => {
       const result = await runCLI(['view', ...storeArgs], options);
 
       expect(result.exitCode, result.stderr).toBe(0);
-      expect(result.stdout).toContain('1 specs, 1 requirements');
       expect(result.stdout).toContain('billing');
       expect(result.stdout).toContain('Active Changes: 2 in progress');
       expect(result.stdout).toContain('Task Progress: 2/4 (50% complete)');
@@ -153,7 +146,6 @@ describe('openspec view root resolution', () => {
       const lines = result.stdout.split(/\r?\n/);
 
       for (const changeName of ['billing-update', 'billing-refactor']) {
-        const skipped = changeName === 'billing-refactor';
         const statusResult = await runCLI(
           ['status', '--change', changeName, '--json', ...storeArgs],
           options
@@ -163,15 +155,15 @@ describe('openspec view root resolution', () => {
         expect(status.schemaName).toBe(SCHEMA_NAME);
         expect(status.artifacts).toMatchObject([
           { id: 'proposal', status: 'done' },
-          { id: 'specs', status: skipped ? 'skipped' : 'ready' },
-          { id: 'design', status: skipped ? 'ready' : 'blocked' },
+          { id: 'specs', status: 'ready' },
+          { id: 'design', status: 'blocked' },
           { id: 'tasks', status: 'done' },
         ]);
 
         const changeLine = lines.findIndex((line) => line.includes(`◉ ${changeName}`));
         expect(changeLine).toBeGreaterThanOrEqual(0);
         expect.soft(lines[changeLine + 1]).toBe(
-          `    └─ [${SCHEMA_NAME}] proposal✓ ${skipped ? 'specs (skipped) design→' : 'specs→ design'} tasks✓`
+          `    └─ [${SCHEMA_NAME}] proposal✓ specs→ design tasks✓`
         );
       }
     },

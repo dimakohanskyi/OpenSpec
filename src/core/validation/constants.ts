@@ -34,7 +34,8 @@ export const VALIDATION_MESSAGES = {
   CHANGE_WHY_TOO_SHORT: `Why section must be at least ${MIN_WHY_SECTION_LENGTH} characters`,
   CHANGE_WHY_TOO_LONG: `Why section should not exceed ${MAX_WHY_SECTION_LENGTH} characters`,
   CHANGE_WHAT_EMPTY: 'What Changes section cannot be empty',
-  CHANGE_NO_DELTAS: 'Change must have at least one delta',
+  CHANGE_NO_SCENARIOS:
+    'proposal.md has no scenario. Add a "## Scenarios" section with one "### Scenario: <name>" per behavior, using "- **WHEN**" and "- **THEN**" bullets.',
   CHANGE_SKIP_SPECS_CONFLICT:
     'skip_specs is set in .openspec.yaml but spec files exist under specs/. Remove skip_specs or delete the delta spec files',
   CHANGE_SKIP_SPECS_ACCEPTED:

@@ -45,7 +45,7 @@ describe('unrecognized keys in .openspec.yaml', () => {
       'schema: spec-driven\nskip_specs: true\nskip_design: true\nbogus_key: 1\n'
     );
 
-    const report = await new Validator().validateChangeDeltaSpecs(testDir);
+    const report = await new Validator().validateChange(testDir);
 
     const warning = report.issues.find(
       (issue) => issue.level === 'WARNING' && issue.path === METADATA_FILENAME
@@ -54,7 +54,6 @@ describe('unrecognized keys in .openspec.yaml', () => {
     expect(warning?.message).toContain('skip_design');
     expect(warning?.message).toContain('bogus_key');
     expect(warning?.message).toMatch(/ignored/i);
-    expect(warning?.message).toContain('skip_specs');
     expect(report.valid).toBe(true);
   });
 
@@ -63,7 +62,7 @@ describe('unrecognized keys in .openspec.yaml', () => {
       'schema: spec-driven\nskip_specs: true\nskip_design: true\n'
     );
 
-    const report = await new Validator(true).validateChangeDeltaSpecs(testDir);
+    const report = await new Validator(true).validateChange(testDir);
 
     expect(report.valid).toBe(false);
     expect(report.issues.some((issue) => issue.level === 'WARNING' && issue.message.includes('skip_design'))).toBe(
@@ -74,7 +73,7 @@ describe('unrecognized keys in .openspec.yaml', () => {
   it('does not warn when every key is a known metadata field', async () => {
     await writeMetadata('schema: spec-driven\nskip_specs: true\ncreated: "2026-09-19"\n');
 
-    const report = await new Validator().validateChangeDeltaSpecs(testDir);
+    const report = await new Validator().validateChange(testDir);
 
     expect(
       report.issues.filter((issue) => issue.path === METADATA_FILENAME && issue.level === 'WARNING')
@@ -88,7 +87,7 @@ describe('unrecognized keys in .openspec.yaml', () => {
         'x-owner:\n  team: payments\nx-list: [1, 2]\nx-empty:\n'
     );
 
-    const report = await new Validator(true).validateChangeDeltaSpecs(testDir);
+    const report = await new Validator(true).validateChange(testDir);
 
     expect(report.issues.filter((issue) => issue.path === METADATA_FILENAME)).toHaveLength(0);
     expect(report.valid).toBe(true);
@@ -99,7 +98,7 @@ describe('unrecognized keys in .openspec.yaml', () => {
       'schema: spec-driven\nskip_specs: true\nx-goal: G-12\nX-Tracker: 1\n"x-": 1\n"x- tracker": 1\n'
     );
 
-    const report = await new Validator(true).validateChangeDeltaSpecs(testDir);
+    const report = await new Validator(true).validateChange(testDir);
 
     const warning = report.issues.find(
       (issue) => issue.level === 'WARNING' && issue.path === METADATA_FILENAME
@@ -108,15 +107,6 @@ describe('unrecognized keys in .openspec.yaml', () => {
     expect(warning?.message).toContain('X-Tracker');
     expect(warning?.message).toContain('x- tracker');
     expect(warning?.message).not.toContain('x-goal');
-  });
-
-  it('still accepts skip_specs when an unknown key sits beside it', async () => {
-    await writeMetadata('schema: spec-driven\nskip_specs: true\nskip_design: true\n');
-
-    const report = await new Validator().validateChangeDeltaSpecs(testDir);
-
-    expect(report.issues.some((issue) => issue.level === 'ERROR')).toBe(false);
-    expect(report.issues.some((issue) => issue.message.includes('skip_specs is set'))).toBe(true);
   });
 });
 

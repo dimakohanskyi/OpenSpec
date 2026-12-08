@@ -2,8 +2,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import chalk from 'chalk';
 import { getTaskProgressForChange, formatTaskStatus } from '../utils/task-progress.js';
-import { MarkdownParser } from './parsers/markdown-parser.js';
-import { discoverSpecFiles } from '../utils/spec-discovery.js';
 import { loadChangeContext, formatChangeStatus, type ChangeStatus } from './artifact-graph/index.js';
 
 export class ViewCommand {
@@ -18,12 +16,10 @@ export class ViewCommand {
     console.log(chalk.bold('\nOpenSpec Dashboard\n'));
     console.log('═'.repeat(60));
 
-    // Get changes and specs data
     const changesData = await this.getChangesData(openspecDir);
-    const specsData = await this.getSpecsData(openspecDir);
 
     // Display summary metrics
-    this.displaySummary(changesData, specsData);
+    this.displaySummary(changesData);
 
     // Display draft changes
     if (changesData.draft.length > 0) {
@@ -68,24 +64,8 @@ export class ViewCommand {
       });
     }
 
-    // Display specifications
-    if (specsData.length > 0) {
-      console.log(chalk.bold.blue('\nSpecifications'));
-      console.log('─'.repeat(60));
-      
-      // Sort specs by requirement count (descending)
-      specsData.sort((a, b) => b.requirementCount - a.requirementCount);
-      
-      specsData.forEach(spec => {
-        const reqLabel = spec.requirementCount === 1 ? 'requirement' : 'requirements';
-        console.log(
-          `  ${chalk.blue('▪')} ${chalk.bold(spec.name.padEnd(30))} ${chalk.dim(`${spec.requirementCount} ${reqLabel}`)}`
-        );
-      });
-    }
-
     console.log('\n' + '═'.repeat(60));
-    console.log(chalk.dim(`\nUse ${chalk.white('openspec list --changes')} or ${chalk.white('openspec list --specs')} for detailed views`));
+    console.log(chalk.dim(`\nUse ${chalk.white('openspec list')} for a detailed view`));
   }
 
   private async getChangesData(openspecDir: string): Promise<{
@@ -149,39 +129,11 @@ export class ViewCommand {
     return { draft, active, completed };
   }
 
-  private async getSpecsData(openspecDir: string): Promise<Array<{ name: string; requirementCount: number }>> {
-    const specsDir = path.join(openspecDir, 'specs');
-    
-    if (!fs.existsSync(specsDir)) {
-      return [];
-    }
-
-    const specs: Array<{ name: string; requirementCount: number }> = [];
-
-    for (const { id, specFile } of await discoverSpecFiles(specsDir)) {
-      try {
-        const content = fs.readFileSync(specFile, 'utf-8');
-        const parser = new MarkdownParser(content);
-        const spec = parser.parseSpec(id);
-        const requirementCount = spec.requirements.length;
-        specs.push({ name: id, requirementCount });
-      } catch (error) {
-        // If spec cannot be parsed, include with 0 count
-        specs.push({ name: id, requirementCount: 0 });
-      }
-    }
-
-    return specs;
-  }
-
   private displaySummary(
-    changesData: { draft: any[]; active: any[]; completed: any[] },
-    specsData: any[]
+    changesData: { draft: any[]; active: any[]; completed: any[] }
   ): void {
     const totalChanges =
       changesData.draft.length + changesData.active.length + changesData.completed.length;
-    const totalSpecs = specsData.length;
-    const totalRequirements = specsData.reduce((sum, spec) => sum + spec.requirementCount, 0);
 
     // Calculate total task progress
     let totalTasks = 0;
@@ -198,9 +150,6 @@ export class ViewCommand {
     });
 
     console.log(chalk.bold('Summary:'));
-    console.log(
-      `  ${chalk.cyan('●')} Specifications: ${chalk.bold(totalSpecs)} specs, ${chalk.bold(totalRequirements)} requirements`
-    );
     if (changesData.draft.length > 0) {
       console.log(`  ${chalk.gray('●')} Draft Changes: ${chalk.bold(changesData.draft.length)}`);
     }
@@ -230,8 +179,6 @@ export class ViewCommand {
           return `${id}${chalk.green('✓')}`;
         case 'ready':
           return `${id}${chalk.cyan('→')}`;
-        case 'skipped':
-          return chalk.dim(`${id} (skipped)`);
         case 'blocked':
           return chalk.dim(id);
       }

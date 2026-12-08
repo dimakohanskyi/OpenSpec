@@ -154,34 +154,20 @@ describe('store root selection for normal commands', { timeout: 30_000 }, () => 
       expect(changes.exitCode).toBe(0);
       expect(parseJson(changes).changes.map((change: any) => change.name)).toEqual(['billing']);
 
-      const inventory = await runCLI(['list', '--specs', '--json', ...storeArgs], { cwd: appRepo, env });
-      expect(inventory.exitCode).toBe(0);
-      const json = parseJson(inventory);
-      expect(json.specs).toEqual([
-        { id: 'billing', requirementCount: 1 },
-        { id: 'billing/invoices', requirementCount: 1 },
-      ]);
-      expect(json.root).toEqual({
+      const root = {
         path: selectedRoot,
         source: source === 'local' ? 'nearest' : source,
         ...(source === 'local' ? {} : { store_id: 'team-context' }),
-      });
+      };
 
-      for (const { id } of json.specs) {
+      for (const id of ['billing', 'billing/invoices']) {
         const shown = await runCLI(
-          ['show', id, '--type', 'spec', '--json', '--no-scenarios', ...storeArgs],
+          ['show', id, '--type', 'spec', '--json', ...storeArgs],
           { cwd: appRepo, env }
         );
         expect(shown.exitCode).toBe(0);
-        expect(parseJson(shown)).toMatchObject({
-          id,
-          overview: 'Bills from the selected root.',
-          requirementCount: 1,
-          requirements: [{ text: 'The system SHALL bill.', scenarios: [] }],
-          root: json.root,
-        });
+        expect(parseJson(shown)).toMatchObject({ id, root });
 
-        // The overview omits scenarios; decisions use the complete spec.
         const full = await runCLI(['show', id, '--type', 'spec', ...storeArgs], { cwd: appRepo, env });
         expect(full.exitCode).toBe(0);
         expect(full.stdout.trim()).toBe(spec.trim());

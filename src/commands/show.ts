@@ -14,8 +14,6 @@ import { nearestMatches } from '../utils/match.js';
 
 type ItemType = 'change' | 'spec';
 
-const CHANGE_FLAG_KEYS = new Set(['deltasOnly', 'requirementsOnly', 'diff']);
-const SPEC_FLAG_KEYS = new Set(['requirements', 'scenarios', 'requirement']);
 
 interface ShowExecuteOptions {
   json?: boolean;
@@ -171,13 +169,12 @@ export class ShowCommand {
       if (isStoreSelectedRoot(root)) {
         console.error('Pass --type change|spec.');
       } else {
-        console.error('Pass --type change|spec, or use: openspec change show / openspec spec show');
+        console.error('Pass --type change|spec, or use: openspec change show');
       }
       process.exitCode = 1;
       return;
     }
 
-    this.warnIrrelevantFlags(resolvedType, params.options);
     if (resolvedType === 'change') {
       const cmd = new ChangeCommand(root.path);
       await cmd.show(itemName, this.delegateOptions(root, params.options) as any);
@@ -196,26 +193,7 @@ export class ShowCommand {
       console.error(`  ${withStoreFlag(root, 'openspec show <item> --type spec')}`);
     } else {
       console.error('  openspec change show');
-      console.error('  openspec spec show');
     }
     console.error('Or run in an interactive terminal.');
-  }
-
-  private warnIrrelevantFlags(type: ItemType, options: { [k: string]: any }): boolean {
-    const irrelevant: string[] = [];
-    // --no-scenarios makes commander default `scenarios` to true, so its
-    // presence alone does not mean the user passed it — only false does.
-    const isUserProvided = (k: string) =>
-      k === 'scenarios' ? options[k] === false : k in options;
-    if (type === 'change') {
-      for (const k of SPEC_FLAG_KEYS) if (isUserProvided(k)) irrelevant.push(k);
-    } else {
-      for (const k of CHANGE_FLAG_KEYS) if (isUserProvided(k)) irrelevant.push(k);
-    }
-    if (irrelevant.length > 0) {
-      console.error(`Warning: Ignoring flags not applicable to ${type}: ${irrelevant.join(', ')}`);
-      return true;
-    }
-    return false;
   }
 }

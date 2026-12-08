@@ -117,7 +117,7 @@ describe('openspec validate checks task numbering (#1520)', () => {
 
   it('reports duplicate full ids and group mismatches under --strict', async () => {
     const result = await runCLI(
-      ['validate', '--type', 'change', 'bad-numbering', '--strict', '--json'],
+      ['validate', 'bad-numbering', '--strict', '--json'],
       { cwd: projectDir }
     );
 
@@ -147,7 +147,7 @@ describe('openspec validate checks task numbering (#1520)', () => {
 
   it('keeps warnings non-blocking without --strict', async () => {
     const result = await runCLI(
-      ['validate', '--type', 'change', 'bad-numbering', '--json'],
+      ['validate', 'bad-numbering', '--json'],
       { cwd: projectDir }
     );
 
@@ -161,7 +161,7 @@ describe('openspec validate checks task numbering (#1520)', () => {
 
   it('allows full-depth ids, suffixes, gaps, and unnumbered sections', async () => {
     const result = await runCLI(
-      ['validate', '--type', 'change', 'valid-numbering', '--strict'],
+      ['validate', 'valid-numbering', '--strict'],
       { cwd: projectDir }
     );
 
@@ -186,7 +186,7 @@ describe('openspec validate checks task numbering (#1520)', () => {
 
   it('does not apply the built-in numbering grammar to a custom schema', async () => {
     const result = await runCLI(
-      ['validate', '--type', 'change', 'nested-numbering', '--strict', '--json'],
+      ['validate', 'nested-numbering', '--strict', '--json'],
       { cwd: projectDir }
     );
 

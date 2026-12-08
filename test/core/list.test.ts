@@ -35,7 +35,7 @@ describe('ListCommand', () => {
     it('should treat a missing openspec/changes directory as no active changes', async () => {
       const listCommand = new ListCommand();
 
-      await listCommand.execute(tempDir, 'changes');
+      await listCommand.execute(tempDir);
 
       expect(logOutput).toEqual(['No active changes found.']);
     });
@@ -45,7 +45,7 @@ describe('ListCommand', () => {
       await fs.mkdir(changesDir, { recursive: true });
 
       const listCommand = new ListCommand();
-      await listCommand.execute(tempDir, 'changes');
+      await listCommand.execute(tempDir);
 
       expect(logOutput).toEqual(['No active changes found.']);
     });
@@ -56,7 +56,7 @@ describe('ListCommand', () => {
 
       const listCommand = new ListCommand();
 
-      await expect(listCommand.execute(tempDir, 'changes')).rejects.toThrow();
+      await expect(listCommand.execute(tempDir)).rejects.toThrow();
       expect(logOutput).toEqual([]);
     });
 
@@ -72,7 +72,7 @@ describe('ListCommand', () => {
       );
 
       const listCommand = new ListCommand();
-      await listCommand.execute(tempDir, 'changes');
+      await listCommand.execute(tempDir);
 
       expect(logOutput).toContain('Changes:');
       expect(logOutput.some(line => line.includes('my-change'))).toBe(true);
@@ -96,7 +96,7 @@ Regular text that should be ignored
       );
 
       const listCommand = new ListCommand();
-      await listCommand.execute(tempDir, 'changes');
+      await listCommand.execute(tempDir);
 
       expect(logOutput.some(line => line.includes('2/5 tasks'))).toBe(true);
     });
@@ -111,7 +111,7 @@ Regular text that should be ignored
       );
 
       const listCommand = new ListCommand();
-      await listCommand.execute(tempDir, 'changes');
+      await listCommand.execute(tempDir);
 
       expect(logOutput.some(line => line.includes('✓ Complete'))).toBe(true);
     });
@@ -126,7 +126,7 @@ Regular text that should be ignored
       );
 
       const listCommand = new ListCommand();
-      await listCommand.execute(tempDir, 'changes');
+      await listCommand.execute(tempDir);
 
       expect(logOutput.some(line => line.includes('1/2 tasks'))).toBe(true);
       expect(logOutput.some(line => line.includes('✓ Complete'))).toBe(false);
@@ -142,7 +142,7 @@ Regular text that should be ignored
       );
 
       const listCommand = new ListCommand();
-      await listCommand.execute(tempDir, 'changes');
+      await listCommand.execute(tempDir);
 
       expect(logOutput.some(line => line.includes('1/3 tasks'))).toBe(true);
       expect(logOutput.some(line => line.includes('✓ Complete'))).toBe(false);
@@ -153,7 +153,7 @@ Regular text that should be ignored
       await fs.mkdir(path.join(changesDir, 'no-tasks'), { recursive: true });
 
       const listCommand = new ListCommand();
-      await listCommand.execute(tempDir, 'changes');
+      await listCommand.execute(tempDir);
 
       expect(logOutput.some(line => line.includes('no-tasks') && line.includes('No tasks'))).toBe(true);
     });
@@ -165,7 +165,7 @@ Regular text that should be ignored
       await fs.mkdir(path.join(changesDir, 'middle'), { recursive: true });
 
       const listCommand = new ListCommand();
-      await listCommand.execute(tempDir, 'changes', { sort: 'name' });
+      await listCommand.execute(tempDir, { sort: 'name' });
 
       const changeLines = logOutput.filter(line =>
         line.includes('alpha') || line.includes('middle') || line.includes('zebra')
@@ -255,7 +255,7 @@ Regular text that should be ignored
       it('reports the nesting in --json without changing the entry shape', async () => {
         await seedNestedChange();
 
-        await new ListCommand().execute(tempDir, 'changes', { json: true });
+        await new ListCommand().execute(tempDir, { json: true });
 
         const payload = JSON.parse(logOutput.join('\n'));
         expect(payload.warnings).toEqual([
@@ -274,7 +274,7 @@ Regular text that should be ignored
         const changesDir = path.join(tempDir, 'openspec', 'changes');
         await fs.mkdir(path.join(changesDir, 'add-auth'), { recursive: true });
 
-        await new ListCommand().execute(tempDir, 'changes', { json: true });
+        await new ListCommand().execute(tempDir, { json: true });
 
         expect(JSON.parse(logOutput.join('\n'))).not.toHaveProperty('warnings');
       });
@@ -293,7 +293,7 @@ Regular text that should be ignored
     }
 
     async function listJson(): Promise<Array<{ name: string; completedTasks: number; totalTasks: number }>> {
-      await new ListCommand().execute(tempDir, 'changes', { json: true });
+      await new ListCommand().execute(tempDir, { json: true });
       return JSON.parse(logOutput.join('\n')).changes;
     }
 
@@ -335,7 +335,7 @@ Regular text that should be ignored
       await fs.utimes(target, future, future);
       await fs.symlink('notes.md', path.join(changeDir, 'notes-link.md'));
 
-      await new ListCommand().execute(tempDir, 'changes', { json: true });
+      await new ListCommand().execute(tempDir, { json: true });
       const [change] = JSON.parse(logOutput.join('\n')).changes;
 
       expect(change.lastModified).toBe(future.toISOString());
@@ -350,7 +350,7 @@ Regular text that should be ignored
         await fs.mkdir(unreadable);
         await fs.chmod(unreadable, 0o000);
         try {
-          await expect(new ListCommand().execute(tempDir, 'changes', { json: true })).rejects.toMatchObject({
+          await expect(new ListCommand().execute(tempDir, { json: true })).rejects.toMatchObject({
             code: 'EACCES',
           });
         } finally {

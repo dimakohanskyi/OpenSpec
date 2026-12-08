@@ -41,9 +41,8 @@ describe('instruction-loader', () => {
 
       expect(template).toContain('## Why');
       expect(template).toContain('## What Changes');
-      expect(template).toContain('specs/<capability-path>/spec.md');
-      expect(template).toContain('<existing-capability-path>');
-      expect(template).toContain('exact existing path under openspec/specs/');
+      expect(template).toContain('## Scenarios');
+      expect(template).toContain('### Scenario:');
     });
 
     // Artifacts inherit the template's opening line, so every packaged template
@@ -63,7 +62,6 @@ describe('instruction-loader', () => {
     describe('spec-driven titles', () => {
       const TITLES: Record<string, string> = {
         proposal: '# Proposal',
-        specs: '# Spec Delta',
         design: '# Design',
         tasks: '# Tasks',
       };
@@ -219,80 +217,6 @@ describe('instruction-loader', () => {
       expect(context.schemaName).toBe('spec-driven');
     });
 
-    it('should mark specs complete when metadata declares skip_specs', () => {
-      const changeDir = path.join(tempDir, 'openspec', 'changes', 'my-change');
-      fs.mkdirSync(changeDir, { recursive: true });
-      fs.writeFileSync(path.join(changeDir, 'proposal.md'), '# Proposal');
-      fs.writeFileSync(
-        path.join(changeDir, '.openspec.yaml'),
-        'schema: spec-driven\nskip_specs: true\n'
-      );
-
-      const context = loadChangeContext(tempDir, 'my-change');
-
-      expect(context.completed.has('specs')).toBe(true);
-      expect(context.skippedArtifacts?.has('specs')).toBe(true);
-      // Only specs-producing artifacts are synthesized; the rest still
-      // depend on their files existing.
-      expect(context.completed.has('tasks')).toBe(false);
-      expect(context.completed.has('design')).toBe(false);
-
-      // Status must render the synthesized completion as skipped, not done.
-      const status = formatChangeStatus(context);
-      const specsStatus = status.artifacts.find((a) => a.id === 'specs');
-      expect(specsStatus?.status).toBe('skipped');
-      const proposalStatus = status.artifacts.find((a) => a.id === 'proposal');
-      expect(proposalStatus?.status).toBe('done');
-
-      // Instructions for the skipped artifact carry the marker so agents are
-      // warned instead of told to create conflicting spec files.
-      expect(generateInstructions(context, 'specs').skipped).toBe(true);
-      expect(generateInstructions(context, 'design').skipped).toBeUndefined();
-    });
-
-    it('should skip artifacts whose generates path carries a ./ prefix', () => {
-      // './specs/...' globs identically to 'specs/...' everywhere else, so
-      // the skip set must normalize before its prefix test.
-      const changeDir = path.join(tempDir, 'openspec', 'changes', 'my-change');
-      fs.mkdirSync(changeDir, { recursive: true });
-      fs.writeFileSync(path.join(changeDir, 'proposal.md'), '# Proposal');
-      const schemaDir = path.join(tempDir, 'openspec', 'schemas', 'dot-specs');
-      fs.mkdirSync(schemaDir, { recursive: true });
-      fs.writeFileSync(
-        path.join(schemaDir, 'schema.yaml'),
-        [
-          'name: dot-specs',
-          'version: 1',
-          'description: schema writing generates with a ./ prefix',
-          'artifacts:',
-          '  - id: specs',
-          '    generates: "./specs/**/*.md"',
-          '    description: delta specs',
-          '    template: specs.md',
-          '    requires: []',
-        ].join('\n')
-      );
-      fs.writeFileSync(
-        path.join(changeDir, '.openspec.yaml'),
-        'schema: dot-specs\nskip_specs: true\n'
-      );
-
-      const context = loadChangeContext(tempDir, 'my-change');
-
-      expect(context.completed.has('specs')).toBe(true);
-      expect(context.skippedArtifacts?.has('specs')).toBe(true);
-    });
-
-    it('should not mark specs complete without skip_specs', () => {
-      const changeDir = path.join(tempDir, 'openspec', 'changes', 'my-change');
-      fs.mkdirSync(changeDir, { recursive: true });
-      fs.writeFileSync(path.join(changeDir, 'proposal.md'), '# Proposal');
-      fs.writeFileSync(path.join(changeDir, '.openspec.yaml'), 'schema: spec-driven\n');
-
-      const context = loadChangeContext(tempDir, 'my-change');
-
-      expect(context.completed.has('specs')).toBe(false);
-    });
   });
 
   describe('generateInstructions', () => {
@@ -325,7 +249,7 @@ describe('instruction-loader', () => {
 
     it('should show dependencies with completion status', () => {
       const context = loadChangeContext(tempDir, 'my-change');
-      const instructions = generateInstructions(context, 'specs');
+      const instructions = generateInstructions(context, 'design');
 
       expect(instructions.dependencies).toHaveLength(1);
       expect(instructions.dependencies[0].id).toBe('proposal');
@@ -339,7 +263,7 @@ describe('instruction-loader', () => {
       fs.writeFileSync(path.join(changeDir, 'proposal.md'), '# Proposal');
 
       const context = loadChangeContext(tempDir, 'my-change');
-      const instructions = generateInstructions(context, 'specs');
+      const instructions = generateInstructions(context, 'design');
 
       expect(instructions.dependencies[0].done).toBe(true);
     });
@@ -348,8 +272,8 @@ describe('instruction-loader', () => {
       const context = loadChangeContext(tempDir, 'my-change');
       const instructions = generateInstructions(context, 'proposal');
 
-      // proposal unlocks specs and design, in the schema's declared order
-      expect(instructions.unlocks).toEqual(['specs', 'design']);
+      // proposal unlocks design
+      expect(instructions.unlocks).toEqual(['design']);
     });
 
     it('should have empty dependencies for root artifact', () => {
@@ -449,7 +373,7 @@ rules:
   proposal:
     - Include rollback plan
     - Identify affected teams
-  specs:
+  design:
     - Use Given/When/Then format
 `
         );
@@ -461,10 +385,10 @@ rules:
         expect(proposalInstructions.rules).toEqual(['Include rollback plan', 'Identify affected teams']);
         expect(proposalInstructions.template).not.toContain('rollback plan');
 
-        // Check specs artifact has its rules
-        const specsInstructions = generateInstructions(context, 'specs', tempDir);
-        expect(specsInstructions.rules).toEqual(['Use Given/When/Then format']);
-        expect(specsInstructions.template).not.toContain('Given/When/Then');
+        // Check design artifact has its rules
+        const designInstructions = generateInstructions(context, 'design', tempDir);
+        expect(designInstructions.rules).toEqual(['Use Given/When/Then format']);
+        expect(designInstructions.template).not.toContain('Given/When/Then');
       });
 
       it('should return undefined rules for non-matching artifact', () => {
@@ -651,7 +575,6 @@ rules:
 
           // Call multiple times
           generateInstructions(context, 'proposal', freshTempDir);
-          generateInstructions(context, 'specs', freshTempDir);
           generateInstructions(context, 'design', freshTempDir);
 
           // Warning should be shown only once (deduplication works)
@@ -677,7 +600,7 @@ rules:
 rules:
   proposal:
     - Rule 1
-  specs:
+  design:
     - Rule 2
 `
         );
@@ -714,10 +637,10 @@ rules:
       const proposal = status.artifacts.find(a => a.id === 'proposal');
       expect(proposal?.status).toBe('ready');
 
-      // specs depends on proposal, should be blocked
-      const specs = status.artifacts.find(a => a.id === 'specs');
-      expect(specs?.status).toBe('blocked');
-      expect(specs?.missingDeps).toContain('proposal');
+      // design depends on proposal, should be blocked
+      const design = status.artifacts.find(a => a.id === 'design');
+      expect(design?.status).toBe('blocked');
+      expect(design?.missingDeps).toContain('proposal');
     });
 
     it('should show completed artifacts as done', () => {
@@ -731,9 +654,9 @@ rules:
       const proposal = status.artifacts.find(a => a.id === 'proposal');
       expect(proposal?.status).toBe('done');
 
-      // specs should now be ready
-      const specs = status.artifacts.find(a => a.id === 'specs');
-      expect(specs?.status).toBe('ready');
+      // design should now be ready
+      const design = status.artifacts.find(a => a.id === 'design');
+      expect(design?.status).toBe('ready');
     });
 
     it('should include output paths for each artifact', () => {
@@ -743,18 +666,16 @@ rules:
       const proposal = status.artifacts.find(a => a.id === 'proposal');
       expect(proposal?.outputPath).toBe('proposal.md');
 
-      const specs = status.artifacts.find(a => a.id === 'specs');
-      expect(specs?.outputPath).toBe('specs/**/*.md');
+      const design = status.artifacts.find(a => a.id === 'design');
+      expect(design?.outputPath).toBe('design.md');
     });
 
     it('should report planning completion without removing the compatibility alias', () => {
       const changeDir = path.join(tempDir, 'openspec', 'changes', 'my-change');
       fs.mkdirSync(changeDir, { recursive: true });
-      fs.mkdirSync(path.join(changeDir, 'specs'), { recursive: true });
 
       // Create all required files for spec-driven schema
       fs.writeFileSync(path.join(changeDir, 'proposal.md'), '# Proposal');
-      fs.writeFileSync(path.join(changeDir, 'specs', 'test.md'), '# Spec');
       fs.writeFileSync(path.join(changeDir, 'design.md'), '# Design');
       fs.writeFileSync(path.join(changeDir, 'tasks.md'), '# Tasks');
 
@@ -767,34 +688,13 @@ rules:
       expect(status.artifacts.every(a => a.status === 'done')).toBe(true);
     });
 
-    it('should count skipped artifacts as planning-complete without creating them', () => {
-      const changeDir = path.join(tempDir, 'openspec', 'changes', 'my-change');
-      fs.mkdirSync(changeDir, { recursive: true });
-      fs.writeFileSync(
-        path.join(changeDir, '.openspec.yaml'),
-        'schema: spec-driven\nskip_specs: true\n'
-      );
-      fs.writeFileSync(path.join(changeDir, 'proposal.md'), '# Proposal');
-      fs.writeFileSync(path.join(changeDir, 'design.md'), '# Design');
-      fs.writeFileSync(path.join(changeDir, 'tasks.md'), '# Tasks');
-
-      const context = loadChangeContext(tempDir, 'my-change');
-      const status = formatChangeStatus(context);
-
-      expect(status.isPlanningComplete).toBe(true);
-      expect(status.isComplete).toBe(true);
-      expect(status.artifacts.find(a => a.id === 'specs')?.status).toBe('skipped');
-      expect(fs.existsSync(path.join(changeDir, 'specs'))).toBe(false);
-    });
-
     it('should show blocked artifacts with missing dependencies', () => {
       const context = loadChangeContext(tempDir, 'my-change');
       const status = formatChangeStatus(context);
 
-      // tasks requires specs and design
+      // tasks requires design
       const tasks = status.artifacts.find(a => a.id === 'tasks');
       expect(tasks?.status).toBe('blocked');
-      expect(tasks?.missingDeps).toContain('specs');
       expect(tasks?.missingDeps).toContain('design');
     });
 
@@ -802,7 +702,7 @@ rules:
       const changeDir = path.join(tempDir, 'openspec', 'changes', 'my-change');
       fs.mkdirSync(changeDir, { recursive: true });
       // Prewritten-tasks scenario: only tasks.md exists. `tasks` reads `done`
-      // by file existence, but its specs/design dependencies were never written.
+      // by file existence, but its design dependency was never written.
       fs.writeFileSync(path.join(changeDir, 'tasks.md'), '# Tasks');
 
       const context = loadChangeContext(tempDir, 'my-change');
@@ -812,7 +712,7 @@ rules:
       // compute the transitive required set (alfred's PR #1412 blocker).
       const tasks = status.artifacts.find(a => a.id === 'tasks');
       expect(tasks?.status).toBe('done');
-      expect(tasks?.requires).toEqual(expect.arrayContaining(['specs', 'design']));
+      expect(tasks?.requires).toEqual(expect.arrayContaining(['design']));
 
       // proposal has no dependencies -> empty edges, not undefined.
       const proposal = status.artifacts.find(a => a.id === 'proposal');
@@ -828,12 +728,12 @@ rules:
 
       const ids = status.artifacts.map(a => a.id);
       const proposalIdx = ids.indexOf('proposal');
-      const specsIdx = ids.indexOf('specs');
+      const designIdx = ids.indexOf('design');
       const tasksIdx = ids.indexOf('tasks');
 
-      // proposal must come before specs, specs before tasks
-      expect(proposalIdx).toBeLessThan(specsIdx);
-      expect(specsIdx).toBeLessThan(tasksIdx);
+      // proposal must come before design, design before tasks
+      expect(proposalIdx).toBeLessThan(designIdx);
+      expect(designIdx).toBeLessThan(tasksIdx);
     });
   });
 });

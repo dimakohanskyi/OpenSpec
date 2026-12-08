@@ -85,7 +85,7 @@ apply:
          exists. A test that needs a missing
          secret is "Not verified" in the report, with the secret name as reason.
        Never stage or commit anything under openspec/. Quick changes are not
-       committed or archived.
+       committed.
 
     Read brief.md, work through pending tasks, mark complete as you go.
     If a task is unclear or blocked, do not ask: stop and report `STATUS: BLOCKED`.
