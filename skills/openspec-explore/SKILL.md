@@ -205,6 +205,25 @@ If the user mentions a change or you detect one is relevant:
 
 4. **The user decides** - Offer and move on. Don't pressure. Don't auto-capture.
 
+### Capture the agreement
+
+When the person says the picture is clear, offer to capture it. Name the change and the file `openspec/changes/<name>/agreement.md`. Ask a direct yes/no question. Wait for the answer.
+
+If the answer is yes:
+1. Run `openspec new change "<name>"` (with `--store <id>` when applicable). Do not create the directory by hand.
+2. Write `openspec/changes/<name>/agreement.md` with these sections, in this order:
+   - `## Goal`
+   - `## Acceptance criteria`: a numbered list. Each criterion is one observable result.
+   - `## Decisions`: each decision with the person's own words.
+   - `## Non-goals`
+   - `## Constraints`
+   - `## Allowed areas`: the repos and folders that may change.
+   - `## Open questions`: each marked `team decides` or `ask human`.
+3. Show the file to the person. Ask them to confirm it. Wait for the answer.
+4. After the person confirms, write `Confirmed: yes` as the first line of the file. If they ask for changes, edit the file and ask again.
+
+Write nothing else and no code. This works on the host and in a sandbox.
+
 ---
 
 ## What You Don't Have To Do

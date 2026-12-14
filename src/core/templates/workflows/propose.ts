@@ -5,6 +5,7 @@
  * templates file into workflow-focused modules.
  */
 import type { SkillTemplate, CommandTemplate } from '../types.js';
+import { AGREEMENT_SOURCE } from './agreement.js';
 import { STORE_SELECTION_GUIDANCE } from './store-selection.js';
 import { PROJECT_ROOT_GUARD } from './project-root.js';
 import { CREATE_BEFORE_CHECKPOINT, CREATE_COMPLETED_CHECKPOINT } from './create-checkpoint.js';
@@ -37,6 +38,8 @@ ${STORE_SELECTION_GUIDANCE}
 ${PROJECT_ROOT_GUARD}
 
 **Input**: The user's request should include a change name (kebab-case) OR a description of what they want to build.
+
+${AGREEMENT_SOURCE}
 
 **Steps**
 
@@ -207,6 +210,8 @@ ${STORE_SELECTION_GUIDANCE}
 ${PROJECT_ROOT_GUARD}
 
 **Input**: The argument after \`/opsx:propose\` is the change name (kebab-case), OR a description of what the user wants to build.
+
+${AGREEMENT_SOURCE}
 
 **Steps**
 

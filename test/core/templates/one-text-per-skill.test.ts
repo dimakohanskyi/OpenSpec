@@ -75,6 +75,19 @@ describe('one skill text for every workflow profile', () => {
     expect(skill?.template.instructions).toContain('Never merge the retro PR');
   });
 
+  it('captures the agreement in explore and reads it in the planning workflows', () => {
+    const explore = getSkillTemplates(['explore'])[0]?.template.instructions ?? '';
+    expect(explore).toContain('openspec/changes/<name>/agreement.md');
+    expect(explore).toContain('Confirmed: yes');
+    expect(explore).not.toContain('SANDBOX_NAME');
+    for (const id of ['propose', 'ff', 'continue', 'new']) {
+      const text = getSkillTemplates([id])[0]?.template.instructions ?? '';
+      expect(text, id).toContain('`agreement.md`');
+      expect(text, id).toContain('source of truth');
+      expect(text, id).not.toContain('SANDBOX_NAME');
+    }
+  });
+
   it('installs the review workflow as both a skill and a command', () => {
     const skill = getSkillTemplates(['review'])[0];
     const command = getCommandContents(['review'])[0];
