@@ -31,6 +31,8 @@ import {
   getOpsxReviewCommandTemplate,
   getPlanReviewSkillTemplate,
   getOpsxPlanReviewCommandTemplate,
+  getCodeReviewSkillTemplate,
+  getOpsxCodeReviewCommandTemplate,
   getOpsxUpdateCommandTemplate,
   getRouterSkillTemplate,
   getOpsxVerifyCommandTemplate,
@@ -92,6 +94,8 @@ const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
   getReviewSkillTemplate: '5449c8965d3873ebf2fc9b10423a610c47e32fab4f356f35c738579ac24b59ec',
   getPlanReviewSkillTemplate: '58e8a671afbd08775e6e77bc33ad55969554b3f30c711822006906a1cae0caea',
   getOpsxPlanReviewCommandTemplate: 'd1a1ff58a13feb878d078580a9b78958d1f77fdce7638fbae163b0fd7cd8353e',
+  getCodeReviewSkillTemplate: '1c8c34257a25f1098f1cb4a0dad8d1ae23db7591c7faabe2bd22d82db21f7552',
+  getOpsxCodeReviewCommandTemplate: '36d52d14e3b5946db48fffe7030a61a6ff1e5854c4327616cf6fbe28594ec5a5',
   getOpsxReviewCommandTemplate: 'd5eb05b4003be36cce2d146268aef61e4a664f2c547a31d2b8d42282aa668bb6',
   getOpsxRetroCommandTemplate: '166c9298e948fa40cc93af7cd7083a248ed67fbbadceebb7737cafed607294c3',
   getOpsxUpdateCommandTemplate: 'fc9ef5535f82a01bc212373ddfdcb96d699b08f9b96cb48c0e67eb649b3b1625',
@@ -111,6 +115,7 @@ const EXPECTED_GENERATED_SKILL_CONTENT_HASHES: Record<string, string> = {
   'openspec-retro': '48a5fcac9e8a98d44cef79ff1f69de0c47dcc0af3fa16e198b392d73b257da70',
   'openspec-review': 'dbe4b869bff813b60e95c109d853414fb1a33a206949e9033f6c095e43f4a228',
   'openspec-plan-review': 'e8eeea6a7a30e704401570e9dcc967c5025c4c942d71e1d352c5831650db57e2',
+  'openspec-code-review': 'c55f7a5c220346af8020a111da2b49e4aad401862fd56c5512d467e62dcd24cd',
   'openspec-update-change': 'cc8104dcd7c9cf092a6adde92362fb9c177cb1dc825dbea0d90ab07664d5f93c',
   'openspec': 'e4c236a6d44e1e8593e0d0894ff4b5312e13c13fd9dc4868c2a7ef0d7cb93a82',
 };
@@ -131,6 +136,7 @@ const GENERATED_SKILL_FACTORIES: Array<[string, () => SkillTemplate]> = [
   ['openspec-retro', getRetroSkillTemplate],
   ['openspec-review', getReviewSkillTemplate],
   ['openspec-plan-review', getPlanReviewSkillTemplate],
+  ['openspec-code-review', getCodeReviewSkillTemplate],
   ['openspec-update-change', getUpdateChangeSkillTemplate],
   ['openspec', getRouterSkillTemplate],
 ];
@@ -231,6 +237,8 @@ describe('skill templates split parity', () => {
       getOpsxReviewCommandTemplate,
       getPlanReviewSkillTemplate,
       getOpsxPlanReviewCommandTemplate,
+      getCodeReviewSkillTemplate,
+      getOpsxCodeReviewCommandTemplate,
       getOpsxUpdateCommandTemplate,
     };
 

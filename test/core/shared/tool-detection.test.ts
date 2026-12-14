@@ -30,7 +30,7 @@ describe('tool-detection', () => {
 
   describe('SKILL_NAMES', () => {
     it('should contain all skill names matching COMMAND_IDS, plus the router and the removed skills it still cleans up', () => {
-      expect(SKILL_NAMES).toHaveLength(18);
+      expect(SKILL_NAMES).toHaveLength(19);
       expect(SKILL_NAMES).toContain('openspec');
       expect(SKILL_NAMES).toContain('openspec-explore');
       expect(SKILL_NAMES).toContain('openspec-new-change');

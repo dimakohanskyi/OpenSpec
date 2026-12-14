@@ -233,6 +233,10 @@ export const WORKFLOW_PROMPT_META: Record<string, WorkflowPromptMeta> = {
     name: 'Plan review',
     description: 'Review a change plan against its agreement',
   },
+  'code-review': {
+    name: 'Code review',
+    description: 'Review the code of a PR against its plan',
+  },
   review: {
     name: 'Independent review',
     description: 'Review a PR in a fresh session and prove the change works',

@@ -30,6 +30,7 @@ export const ALL_WORKFLOWS = [
   'quick',
   'retro',
   'review',
+  'code-review',
   'plan-review',
 ] as const;
 

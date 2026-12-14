@@ -88,6 +88,21 @@ describe('one skill text for every workflow profile', () => {
     }
   });
 
+  it('installs the code-review workflow as both a skill and a command', () => {
+    const skill = getSkillTemplates(['code-review'])[0];
+    const command = getCommandContents(['code-review'])[0];
+    const text = skill?.template.instructions ?? '';
+    expect(skill?.dirName).toBe('openspec-code-review');
+    expect(command?.id).toBe('code-review');
+    expect(command?.body).toBe(text);
+    expect(text).toContain('echo "$SANDBOX_NAME"');
+    expect(text).toContain('sandbox/code-review.sh');
+    expect(text).toContain('same model as QA reviewer');
+    expect(text).toContain('Never post more than one comment');
+    expect(text).toContain('Never approve, request changes, push, commit, or merge');
+    expect(text).toContain('Never run the app or the tests');
+  });
+
   it('installs the plan-review workflow as both a skill and a command', () => {
     const skill = getSkillTemplates(['plan-review'])[0];
     const command = getCommandContents(['plan-review'])[0];

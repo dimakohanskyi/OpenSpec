@@ -32,6 +32,7 @@ const NATURAL_VERB_BY_WORKFLOW: Record<string, string> = {
   quick: 'quick',
   retro: 'retro',
   review: 'review',
+  'code-review': 'code-review',
   'plan-review': 'plan-review',
 };
 
