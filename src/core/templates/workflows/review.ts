@@ -9,7 +9,7 @@ import type { SkillTemplate, CommandTemplate } from '../types.js';
  * eyes" / cold-context critic pattern, Qodo separation of duties.
  */
 function getReviewInstructions(): string {
-  return `Review one pull request as an independent reviewer. Prove that the change works. Post the result on the PR. Do not ask the user questions. Missing data goes in the report.
+  return `Review one pull request as an independent reviewer. Prove that the change works. Post the result on the PR. Do not ask the user questions. Missing data goes in the report. This is the QA check. It runs at the same time as the \`code-review\` workflow, in its own sandbox. Do not review the code style or the plan fit: \`code-review\` does that.
 
 **Input**: A PR number, a PR URL, a branch name, or a Jira key.
 

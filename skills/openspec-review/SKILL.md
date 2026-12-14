@@ -18,7 +18,7 @@ metadata:
 - Technical terms, code names, paths, and commands are allowed. Write them exactly.
 - Required artifact formats win over these rules: keep template headings, SHALL/MUST requirements, WHEN/THEN scenarios, and checkbox formats as the schema defines them.
 
-Review one pull request as an independent reviewer. Prove that the change works. Post the result on the PR. Do not ask the user questions. Missing data goes in the report.
+Review one pull request as an independent reviewer. Prove that the change works. Post the result on the PR. Do not ask the user questions. Missing data goes in the report. This is the QA check. It runs at the same time as the `code-review` workflow, in its own sandbox. Do not review the code style or the plan fit: `code-review` does that.
 
 **Input**: A PR number, a PR URL, a branch name, or a Jira key.
 
