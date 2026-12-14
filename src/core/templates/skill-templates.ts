@@ -17,7 +17,6 @@ export { getOnboardSkillTemplate, getOpsxOnboardCommandTemplate } from './workfl
 export { getOpsxProposeSkillTemplate, getOpsxProposeCommandTemplate } from './workflows/propose.js';
 export { getLearnSkillTemplate, getOpsxLearnCommandTemplate } from './workflows/learn.js';
 export { getQuickSkillTemplate, getOpsxQuickCommandTemplate } from './workflows/quick.js';
-export { getRetroSkillTemplate, getOpsxRetroCommandTemplate } from './workflows/retro.js';
 export { getReviewSkillTemplate, getOpsxReviewCommandTemplate } from './workflows/review.js';
 export { getPlanReviewSkillTemplate, getOpsxPlanReviewCommandTemplate } from './workflows/plan-review.js';
 export { getCodeReviewSkillTemplate, getOpsxCodeReviewCommandTemplate } from './workflows/code-review.js';
