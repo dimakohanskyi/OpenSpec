@@ -65,7 +65,7 @@ The sandbox scripts (`template.sh`, `apply.sh`, `review.sh`, `done.sh`, and the 
 
 | Workflow | Runs on | Use it for |
 |---|---|---|
-| `explore`, `propose`, `update` | host | Think, then write the plan. Writes only `openspec/`. |
+| `explore`, `propose`, `update` | host or sandbox | Think, then write the plan. Writes only `openspec/`. |
 | `apply` (spec-driven) | sandbox | Features and behavior changes. Asks for base branch and assignee. |
 | `quick` | sandbox | Bug fixes and chores. No questions. Brief goes into the PR body, then the change dir is deleted. |
 | `plan-review` | fresh sandbox | Independent plan check against `agreement.md`. Writes only `reviews/plan-<n>.md`. |
