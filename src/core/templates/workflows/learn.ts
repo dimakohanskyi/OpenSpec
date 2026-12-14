@@ -1,7 +1,15 @@
 import type { SkillTemplate, CommandTemplate } from '../types.js';
+import { STORE_SELECTION_GUIDANCE } from './store-selection.js';
+import { PROJECT_ROOT_GUARD } from './project-root.js';
 
 function getLearnInstructions(): string {
   return `Help the user learn from a specific piece of completed work. This is an opt-in learning review, not a code review or an implementation workflow. It works with or without an OpenSpec change.
+
+${STORE_SELECTION_GUIDANCE}
+
+${PROJECT_ROOT_GUARD}
+
+**Input**: A change name, a PR, a commit range, or files. The input is optional.
 
 **Scope**
 
@@ -31,7 +39,7 @@ Do not modify code or OpenSpec artifacts as part of this review.`;
 export function getLearnSkillTemplate(): SkillTemplate {
   return {
     name: 'openspec-learn',
-    description: 'Learn from a specific completed change or fix. Use only when the user explicitly asks for a learning review, says "openspec learn", or says "opsx learn".',
+    description: 'Learn from a specific completed change or fix, with or without an OpenSpec change. Use only when the user explicitly asks for a learning review, says "openspec learn", or says "opsx learn".',
     instructions: getLearnInstructions(),
     license: 'MIT',
     compatibility: 'Works with or without an OpenSpec change.',

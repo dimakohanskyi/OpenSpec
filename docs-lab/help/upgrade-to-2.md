@@ -64,6 +64,7 @@ Each 1.x command has a skill with the same instructions:
 | `/opsx:ff` | `openspec-ff-change` |
 | `/opsx:verify` | `openspec-verify-change` |
 | `/opsx:onboard` | `openspec-onboard` |
+| `/opsx:learn` | `openspec-learn` |
 
 You can also ask for the work ("propose a change to add dark mode"). To invoke a skill by name, type `/openspec-propose` in Claude Code and most other tools, or `$openspec-propose` in Codex. [Supported tools](../reference/supported-tools.md#support-matrix) lists the spelling for each tool.
 
