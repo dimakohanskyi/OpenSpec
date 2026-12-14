@@ -26,6 +26,22 @@ One artifact can be skipped:
 
 - **`design`**: when none of [its conditions](#designmd) apply, the agent leaves it out and drafts `tasks` anyway.
 
+## Agents and reviews
+
+This fork adds agent steps around the three artifacts. The flow:
+
+```text
+explore (+ agreement) → propose → plan-review → apply → code-review ∥ review (QA) → merge → learn
+                           ↺ propose after "changes"        ↺ apply after "changes", both reviews run again
+```
+
+- **explore** can write `agreement.md` when you agree to capture: goal, numbered acceptance criteria, decisions, non-goals, constraints, allowed areas, and open questions. You confirm it, and explore writes `Confirmed: yes` on top. It is not an artifact: `openspec status` does not list it. When it exists, `propose`, `ff`, `continue`, and `new` treat it as the source of truth. The proposal covers every acceptance criterion and stays out of the non-goals.
+- **plan-review** runs in a sandbox. It reads the agreement and the plan, never the explore or propose session. It writes `reviews/plan-<n>.md`. Line 1 is `Verdict: pass`, `Verdict: changes`, or `Verdict: needs-human`. It edits nothing else.
+- **code-review** and **review** (QA) run at the same time on the same PR, each in its own sandbox. Code review checks the diff against the plan. QA proves the behavior from the intent only. Each sets a PR label (`code-review:*` and `review:*`).
+- You merge. You run learn.
+
+The [README](https://github.com/dimakohanskyi/OpenSpec#verdicts) lists the verdict words for each workflow.
+
 ## Example change folder
 
 A change named `add-user-auth`, with every artifact drafted:
@@ -33,9 +49,12 @@ A change named `add-user-auth`, with every artifact drafted:
 ```text
 openspec/changes/add-user-auth/
 ├── .openspec.yaml      change metadata, written when the change is created
+├── agreement.md        optional, written by explore
 ├── proposal.md
 ├── design.md
-└── tasks.md
+├── tasks.md
+└── reviews/
+    └── plan-1.md       optional, written by plan-review
 ```
 
 ## proposal.md

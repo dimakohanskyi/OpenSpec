@@ -75,6 +75,48 @@ describe('one skill text for every workflow profile', () => {
     expect(skill?.template.instructions).toContain('Never merge the retro PR');
   });
 
+  it('captures the agreement in explore and reads it in the planning workflows', () => {
+    const explore = getSkillTemplates(['explore'])[0]?.template.instructions ?? '';
+    expect(explore).toContain('openspec/changes/<name>/agreement.md');
+    expect(explore).toContain('Confirmed: yes');
+    expect(explore).not.toContain('SANDBOX_NAME');
+    for (const id of ['propose', 'ff', 'continue', 'new']) {
+      const text = getSkillTemplates([id])[0]?.template.instructions ?? '';
+      expect(text, id).toContain('`agreement.md`');
+      expect(text, id).toContain('source of truth');
+      expect(text, id).not.toContain('SANDBOX_NAME');
+    }
+  });
+
+  it('installs the code-review workflow as both a skill and a command', () => {
+    const skill = getSkillTemplates(['code-review'])[0];
+    const command = getCommandContents(['code-review'])[0];
+    const text = skill?.template.instructions ?? '';
+    expect(skill?.dirName).toBe('openspec-code-review');
+    expect(command?.id).toBe('code-review');
+    expect(command?.body).toBe(text);
+    expect(text).toContain('echo "$SANDBOX_NAME"');
+    expect(text).toContain('sandbox/code-review.sh');
+    expect(text).toContain('same model as QA reviewer');
+    expect(text).toContain('Never post more than one comment');
+    expect(text).toContain('Never approve, request changes, push, commit, or merge');
+    expect(text).toContain('Never run the app or the tests');
+  });
+
+  it('installs the plan-review workflow as both a skill and a command', () => {
+    const skill = getSkillTemplates(['plan-review'])[0];
+    const command = getCommandContents(['plan-review'])[0];
+    const text = skill?.template.instructions ?? '';
+    expect(skill?.dirName).toBe('openspec-plan-review');
+    expect(command?.id).toBe('plan-review');
+    expect(command?.body).toBe(text);
+    expect(text).toContain('echo "$SANDBOX_NAME"');
+    expect(text).toContain('sandbox/plan-review.sh');
+    expect(text).toContain('Do not read any session log of explore or propose');
+    expect(text).toContain('The first line is exactly `Verdict: pass`, `Verdict: changes`, or `Verdict: needs-human`');
+    expect(text).toContain('Write only `openspec/changes/<name>/reviews/plan-<n>.md`');
+  });
+
   it('installs the review workflow as both a skill and a command', () => {
     const skill = getSkillTemplates(['review'])[0];
     const command = getCommandContents(['review'])[0];

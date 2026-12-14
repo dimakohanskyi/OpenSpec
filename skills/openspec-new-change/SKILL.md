@@ -35,6 +35,8 @@ In both branches, never create the root as a side effect: do not run `openspec i
 
 **Input**: The user's request should include a change name (kebab-case) OR a description of what they want to build.
 
+**Agreement**: Look for `agreement.md` in the change directory. If it exists, it is the source of truth for the plan. Read it before you write any artifact. The proposal must cover every acceptance criterion. Nothing in any artifact may be in the non-goals or outside the allowed areas. If the file has no `Confirmed: yes` line, tell the person and ask them to confirm it first. If the file does not exist, continue as usual.
+
 **Steps**
 
 1. **If no clear input provided, ask what they want to build**
