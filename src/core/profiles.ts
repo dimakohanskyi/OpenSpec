@@ -28,7 +28,6 @@ export const ALL_WORKFLOWS = [
   'onboard',
   'learn',
   'quick',
-  'retro',
   'review',
   'code-review',
   'plan-review',

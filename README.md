@@ -16,7 +16,7 @@ For the upstream concepts (specs, changes, deltas, CLI), read the [upstream READ
 | **Plan and code reviewed by agents** | `plan-review` checks the plan against the agreement. `code-review` checks the diff against the plan. `review` (QA) runs beside it. You join at the start, at merge and when an agent escalates. |
 | **Review you can trust** | `review` runs in a fresh sandbox with another model. It reads only the intent. It proves each new test fails without the change and runs each scenario as a black box. |
 | **Traceable agents** | Each commit carries `Assisted-by: <agent>/<model>` and `Workflow:`. PRs get `agent:*` and `workflow:*` labels. |
-| **Agents that improve** | `retro` finds review feedback that recurs and proposes rule edits. `learn` turns finished work into up to 3 lessons, with an optional Obsidian note. |
+| **Agents that improve** | `learn` turns finished work into up to 3 lessons, with an optional Obsidian note. |
 | **Plain language** | Every message, artifact and report uses ASD-STE100 Simplified Technical English. |
 | **No Node needed** | The CLI ships as one Bun binary for the sandbox. |
 
@@ -53,8 +53,6 @@ For the upstream concepts (specs, changes, deltas, CLI), read the [upstream READ
         │
  /openspec-learn            optional: lessons → Obsidian
  done.sh <sandbox>          removes sandbox (refuses with unpushed commits)
-
- weekly:  /openspec-retro  → one PR with ≤ 3 rule edits to AGENTS.md / config rules
 ```
 
 Explore and propose run on the host or in a sandbox. You take part at the start (explore and agreement), at merge, at learn, and when an agent escalates with `needs-human`.
@@ -72,7 +70,6 @@ The sandbox scripts (`template.sh`, `apply.sh`, `review.sh`, `done.sh`, and the 
 | `code-review` | fresh sandbox | Independent diff check against the plan. One comment and one `code-review:*` label. Never pushes, approves or merges. |
 | `review` | fresh sandbox | The QA check: proves the change works from the intent only. Runs beside `code-review`. Never pushes, approves or merges. |
 | `learn` | host | Lessons from finished work. Writes a note only when you ask. |
-| `retro` | host | Weekly agent improvement from PR history. |
 
 Enable the opt-in ones: `openspec config profile`, then `openspec update`.
 
@@ -129,7 +126,7 @@ git fetch https://github.com/Fission-AI/OpenSpec main && git merge FETCH_HEAD
 pnpm build && pnpm generate:skills && pnpm regen:parity-hashes && pnpm test
 ```
 
-Conflicts are usually list unions: keep the fork workflows (`learn`, `quick`, `retro`, `review`, `plan-review`, `code-review`) next to the upstream entries. For this file, keep the fork version: `git checkout --ours README.md`.
+Conflicts are usually list unions: keep the fork workflows (`learn`, `quick`, `review`, `plan-review`, `code-review`) next to the upstream entries. For this file, keep the fork version: `git checkout --ours README.md`.
 
 ## License
 

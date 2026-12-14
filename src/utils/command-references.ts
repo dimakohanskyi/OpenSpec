@@ -60,7 +60,6 @@ const COMMAND_TO_SKILL_NAME: Record<string, string> = {
   'propose': 'openspec-propose',
   'learn': 'openspec-learn',
   'quick': 'openspec-quick',
-  'retro': 'openspec-retro',
   'review': 'openspec-review',
   'code-review': 'openspec-code-review',
   'plan-review': 'openspec-plan-review',
