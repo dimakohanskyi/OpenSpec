@@ -17,6 +17,7 @@ export const OPENSPEC_SKILL_NAMES = [
   'openspec-quick',
   'openspec-retro',
   'openspec-review',
+  'openspec-plan-review',
   'openspec',
   // Removed skills. Kept so update and cleanup still find and delete them.
   'openspec-sync-specs',

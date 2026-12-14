@@ -229,6 +229,10 @@ export const WORKFLOW_PROMPT_META: Record<string, WorkflowPromptMeta> = {
     name: 'Agent retro',
     description: 'Improve agent rules from finished agent PRs',
   },
+  'plan-review': {
+    name: 'Plan review',
+    description: 'Review a change plan against its agreement',
+  },
   review: {
     name: 'Independent review',
     description: 'Review a PR in a fresh session and prove the change works',

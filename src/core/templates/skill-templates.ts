@@ -19,5 +19,6 @@ export { getLearnSkillTemplate, getOpsxLearnCommandTemplate } from './workflows/
 export { getQuickSkillTemplate, getOpsxQuickCommandTemplate } from './workflows/quick.js';
 export { getRetroSkillTemplate, getOpsxRetroCommandTemplate } from './workflows/retro.js';
 export { getReviewSkillTemplate, getOpsxReviewCommandTemplate } from './workflows/review.js';
+export { getPlanReviewSkillTemplate, getOpsxPlanReviewCommandTemplate } from './workflows/plan-review.js';
 export { getFeedbackSkillTemplate } from './workflows/feedback.js';
 export { getRouterSkillTemplate, ROUTER_SKILL_NAME } from './workflows/router.js';

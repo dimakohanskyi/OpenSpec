@@ -88,6 +88,20 @@ describe('one skill text for every workflow profile', () => {
     }
   });
 
+  it('installs the plan-review workflow as both a skill and a command', () => {
+    const skill = getSkillTemplates(['plan-review'])[0];
+    const command = getCommandContents(['plan-review'])[0];
+    const text = skill?.template.instructions ?? '';
+    expect(skill?.dirName).toBe('openspec-plan-review');
+    expect(command?.id).toBe('plan-review');
+    expect(command?.body).toBe(text);
+    expect(text).toContain('echo "$SANDBOX_NAME"');
+    expect(text).toContain('sandbox/plan-review.sh');
+    expect(text).toContain('Do not read any session log of explore or propose');
+    expect(text).toContain('The first line is exactly `Verdict: pass`, `Verdict: changes`, or `Verdict: needs-human`');
+    expect(text).toContain('Write only `openspec/changes/<name>/reviews/plan-<n>.md`');
+  });
+
   it('installs the review workflow as both a skill and a command', () => {
     const skill = getSkillTemplates(['review'])[0];
     const command = getCommandContents(['review'])[0];
